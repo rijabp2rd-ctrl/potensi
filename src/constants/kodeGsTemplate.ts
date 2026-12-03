@@ -2,7 +2,7 @@ export const KODE_GS_TEMPLATE = `/**
  * ============================================================================
  * KODE.GS - BACKEND DATABASE GOOGLE SPREADSHEET (GOOGLE APPS SCRIPT)
  * Sistem Informasi Potensi Pajak & Retribusi Daerah (SIPOTENSI)
- * BP2RD Kabupaten Hulu Sungai Utara (HSU)
+ * Bapenda Kabupaten Hulu Sungai Utara (HSU)
  * ============================================================================
  *
  * CARA PENGGUNAAN & DEPLOYMENT:
@@ -14,7 +14,7 @@ export const KODE_GS_TEMPLATE = `/**
  *    untuk membuat otomatis seluruh Sheet & Header Tabel untuk pertama kali.
  * 5. Klik tombol "Terapkan" (Deploy) di kanan atas -> "Deployment baru" (New deployment).
  * 6. Pilih jenis: "Aplikasi Web" (Web app):
- *    - Deskripsi       : API Database SIPOTENSI BP2RD HSU
+ *    - Deskripsi       : API Database SIPOTENSI Bapenda HSU
  *    - Jalankan sebagai: Saya (Me)
  *    - Siapa yang memiliki akses: Siapa saja (Anyone)
  * 7. Klik "Terapkan" (Deploy), berikan izin akses (Authorize access), lalu salin
@@ -228,7 +228,7 @@ function doGet(e) {
 
     return jsonResponse({
       status: 'success',
-      message: 'Web App Google Apps Script SIPOTENSI BP2RD HSU Aktif.',
+      message: 'Web App Google Apps Script SIPOTENSI Bapenda HSU Aktif.',
       spreadsheetId: ss.getId(),
       spreadsheetUrl: ss.getUrl(),
       title: ss.getName(),
@@ -627,7 +627,7 @@ function writeSummarySheet(ss, potensiList, retribusiList, pbbList, ikmList) {
   const grandTotal = totalPotensiTahunan + totalRetribusiTahunan + totalPbbTerhutang;
 
   const summaryRows = [
-    ['SIPOTENSI BP2RD KABUPATEN HULU SUNGAI UTARA', '', '', '', ''],
+    ['SIPOTENSI BAPENDA KABUPATEN HULU SUNGAI UTARA', '', '', '', ''],
     ['REKAPITULASI SINKRONISASI DATABASE PAD VIA GOOGLE APPS SCRIPT', '', '', '', ''],
     ['Waktu Sinkronisasi Terakhir', Utilities.formatDate(new Date(), 'Asia/Makassar', 'dd-MM-yyyy HH:mm:ss') + ' WITA', '', '', ''],
     ['', '', '', '', ''],
@@ -635,7 +635,7 @@ function writeSummarySheet(ss, potensiList, retribusiList, pbbList, ikmList) {
     [1, 'Potensi Pajak Daerah (10 Jenis Pajak)', potensiList.length, totalPotensiTahunan, 'PBJT Restoran, Hotel, Parkir, Reklame, MBLB, dsb.'],
     [2, 'Retribusi Daerah (UU HKPD & Perda HSU No. 01/2024)', retribusiList.length, totalRetribusiTahunan, 'Jasa Umum, Jasa Usaha & Perizinan Tertentu'],
     [3, 'Pajak Bumi dan Bangunan (PBB-P2)', pbbList.length, totalPbbTerhutang, 'Ketetapan Nilai PBB Terhutang & Objek Baru'],
-    [4, 'Survei Indeks Kepuasan Masyarakat (IKM)', (ikmList || []).length, '-', 'Responden Layanan Publik BP2RD HSU'],
+    [4, 'Survei Indeks Kepuasan Masyarakat (IKM)', (ikmList || []).length, '-', 'Responden Layanan Publik Bapenda HSU'],
     ['', '', '', '', ''],
     ['', 'TOTAL ESTIMASI POTENSI KESELURUHAN', potensiList.length + retribusiList.length + pbbList.length, grandTotal, 'Kabupaten Hulu Sungai Utara']
   ];

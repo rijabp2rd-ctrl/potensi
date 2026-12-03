@@ -247,7 +247,7 @@ export function App() {
         const updatedEntry: PotensiPajakEntry = {
           ...p,
           statusVerifikasi: newStatus,
-          verifiedBy: currentUser?.name || 'Rija, S.STP, M.IP (BP2RD HSU)',
+          verifiedBy: currentUser?.name || 'Rija, S.STP, M.IP (Bapenda HSU)',
           verifiedAt: new Date().toISOString(),
           catatanVerifikasi: note || (
             newStatus === 'Setuju' 
@@ -281,7 +281,7 @@ export function App() {
         const updatedEntry: PbbP2Entry = {
           ...p,
           statusVerifikasi: newStatus,
-          verifiedBy: currentUser?.name || 'Aparatur BP2RD HSU',
+          verifiedBy: currentUser?.name || 'Aparatur Bapenda HSU',
           verifiedAt: new Date().toISOString(),
           catatanVerifikasi: note || (
             newStatus === 'Setuju' 
@@ -364,7 +364,7 @@ export function App() {
         const updatedEntry: RetribusiDaerahEntry = {
           ...r,
           statusVerifikasi: newStatus,
-          verifiedBy: currentUser?.name || 'Aparatur BP2RD HSU',
+          verifiedBy: currentUser?.name || 'Aparatur Bapenda HSU',
           verifiedAt: new Date().toISOString(),
           catatanVerifikasi: note || (
             newStatus === 'Setuju'
@@ -851,7 +851,7 @@ export function App() {
                 Akses Terbatas: Login Admin / User Diperlukan
               </h2>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Menu <strong>Manajemen Laporan</strong> dan verifikasi hasil inputan hanya dapat diakses oleh Administrator dan Petugas (User) BP2RD Kabupaten Hulu Sungai Utara yang terautentikasi melalui Firebase.
+                Menu <strong>Manajemen Laporan</strong> dan verifikasi hasil inputan hanya dapat diakses oleh Administrator dan Petugas (User) Bapenda Kabupaten Hulu Sungai Utara yang terautentikasi melalui Firebase.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -892,7 +892,7 @@ export function App() {
                 Akses Terbatas: Login Admin / User Diperlukan
               </h2>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Menu <strong>Dashboard Analitik</strong> hanya dapat diakses oleh Administrator dan Petugas (User) BP2RD Kabupaten Hulu Sungai Utara yang terautentikasi melalui Firebase.
+                Menu <strong>Dashboard Analitik</strong> hanya dapat diakses oleh Administrator dan Petugas (User) Bapenda Kabupaten Hulu Sungai Utara yang terautentikasi melalui Firebase.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -913,6 +913,7 @@ export function App() {
             </div>
           )
         )}
+
         {/* Tab Pengaturan Kode Verifikasi, Cloudflare Security & Spreadsheet (KHUSUS ADMIN) */}
         {activeTab === 'pengaturan' && (
           currentUser?.role === 'admin' ? (
@@ -933,10 +934,10 @@ export function App() {
                 <ShieldCheck className="w-8 h-8" />
               </div>
               <h2 className="text-xl font-bold text-white">
-                Akses Khusus Administrator BP2RD
+                Akses Khusus Administrator Bapenda
               </h2>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Menu <strong>Pengaturan Kode Verifikasi Simpan Data, Cloudflare Security &amp; Spreadsheet</strong> hanya dapat diakses oleh akun Administrator BP2RD Kabupaten Hulu Sungai Utara.
+                Menu <strong>Pengaturan Kode Verifikasi Simpan Data, Cloudflare Security &amp; Spreadsheet</strong> hanya dapat diakses oleh akun Administrator Bapenda Kabupaten Hulu Sungai Utara.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button
@@ -963,7 +964,7 @@ export function App() {
       <footer className="bg-slate-900/60 border-t border-slate-800/80 py-8 px-4 sm:px-6 lg:px-8 mt-auto">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-400">SIPOTENSI BP2RD</span>
+            <span className="font-bold text-slate-400">SIPOTENSI Bapenda</span>
             <span>&bull;</span>
             <span>Pemerintah Kabupaten Hulu Sungai Utara</span>
             <span>&bull;</span>

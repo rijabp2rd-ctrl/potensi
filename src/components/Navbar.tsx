@@ -66,7 +66,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   SIPOTENSI
                 </span>
                 <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  BP2RD HSU
+                  Bapenda HSU
                 </span>
               </div>
               <p className="text-xs text-slate-400 font-medium tracking-wide">
@@ -244,7 +244,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </span>
                   </div>
                   <span className="text-[10px] text-slate-400 truncate max-w-[160px]">
-                    {currentUser.jabatan || 'Aparatur BP2RD'}
+                    {currentUser.jabatan || 'Aparatur Bapenda'}
                   </span>
                 </div>
                 <button

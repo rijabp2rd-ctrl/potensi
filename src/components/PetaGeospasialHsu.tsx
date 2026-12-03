@@ -26,7 +26,6 @@ import {
   UserCheck,
   ShieldCheck,
   Calendar,
-  Lock,
   Globe,
   Maximize2
 } from 'lucide-react';
@@ -580,7 +579,7 @@ export const PetaGeospasialHsu: React.FC<PetaGeospasialHsuProps> = ({
           </p>
         </div>
 
-        {/* Action: Ambil Titik GPS Petugas Saat Ini & Input Cepat */}
+        {/* Action: Ambil Titik GPS Petugas Saat Ini */}
         <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
           <button
             onClick={handleDetectUserGps}
@@ -591,16 +590,6 @@ export const PetaGeospasialHsu: React.FC<PetaGeospasialHsuProps> = ({
             <Crosshair className={`w-4 h-4 ${isDetectingGps ? 'animate-spin' : ''}`} />
             <span>{isDetectingGps ? 'Merekam Satelit GPS...' : 'Ambil Titik GPS Saya'}</span>
           </button>
-
-          {onNavigateToForm && (
-            <button
-              onClick={() => onNavigateToForm('retribusi')}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs shadow-lg shadow-amber-950/40 transition-all cursor-pointer active:scale-95"
-            >
-              <Coins className="w-4 h-4 text-slate-950" />
-              <span>+ Input Retribusi</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -745,7 +734,7 @@ export const PetaGeospasialHsu: React.FC<PetaGeospasialHsuProps> = ({
           </div>
           <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
             <span>Basis Data:</span>
-            <span className="text-amber-300 font-bold">BP2RD Kab. HSU 2026</span>
+            <span className="text-amber-300 font-bold">Bapenda Kab. HSU 2026</span>
           </div>
         </div>
 
@@ -1322,14 +1311,6 @@ export const PetaGeospasialHsu: React.FC<PetaGeospasialHsuProps> = ({
           {onNavigateToForm && (
             <div className="pt-4 border-t border-slate-800 flex flex-col gap-2 mt-4">
               <button
-                onClick={() => onNavigateToForm('retribusi')}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-amber-950/40 transition-all cursor-pointer"
-              >
-                <Coins className="w-4 h-4 text-slate-950" />
-                <span>Input Retribusi di Lokasi Ini</span>
-              </button>
-
-              <button
                 onClick={() => onNavigateToForm('potensi')}
                 className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
@@ -1350,9 +1331,8 @@ export const PetaGeospasialHsu: React.FC<PetaGeospasialHsuProps> = ({
 
       </div>
 
-      {/* SECTION DAFTAR TITIK SEBARAN GEOSPASIAL DI BAWAH PETA */}
-      {/* SESUAI PERMINTAAN PENGGUNA: DAFTAR TITIK POTENSI TERPETAKAN HANYA BISA TAMPIL DI ADMIN */}
-      {currentUser?.role === 'admin' ? (
+      {/* SECTION DAFTAR TITIK SEBARAN GEOSPASIAL DI BAWAH PETA (HANYA TAMPIL SAAT LOGIN ADMIN) */}
+      {currentUser?.role === 'admin' && (
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 animate-in fade-in">
           
           {/* Header Section */}
@@ -1668,24 +1648,6 @@ export const PetaGeospasialHsu: React.FC<PetaGeospasialHsuProps> = ({
             </div>
           )}
 
-        </div>
-      ) : (
-        /* KARTU RESTRIKSI JIKA BUKAN ADMIN */
-        <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-8 text-center shadow-xl">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 mx-auto flex items-center justify-center mb-3">
-            <Lock className="w-6 h-6" />
-          </div>
-          <h3 className="text-base font-bold text-white">
-            Daftar Titik Potensi Terpetakan (Khusus Administrator BP2RD)
-          </h3>
-          <p className="text-xs text-slate-400 mt-1.5 max-w-lg mx-auto leading-relaxed">
-            Daftar lengkap tabel titik potensi retribusi daerah, potensi pajak, dan PBB-P2 terpetakan di 10 kecamatan Kabupaten HSU hanya dapat diakses oleh akun <strong>Administrator BP2RD</strong>.
-          </p>
-          <div className="mt-4 flex items-center justify-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-[11px] text-slate-400">
-              Status Sesi: {currentUser ? `Login sebagai ${currentUser.role.toUpperCase()} (${currentUser.name})` : 'Mode Tamu / Publik'}
-            </span>
-          </div>
         </div>
       )}
 

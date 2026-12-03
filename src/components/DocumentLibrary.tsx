@@ -15,7 +15,6 @@ import {
   FileSpreadsheet, 
   Receipt, 
   Image as ImageIcon,
-  LogIn,
   CheckCircle2,
   Calendar,
   User,
@@ -109,7 +108,7 @@ export const DocumentLibrary: React.FC<DocumentLibraryProps> = ({
 
     const waktuStr = item.waktuPenginputan || (item.jamUpload ? `${item.tanggalUpload} ${item.jamUpload}` : item.tanggalUpload);
     const textContent = `PEMERINTAH KABUPATEN HULU SUNGAI UTARA
-BADAN PENGELOLA PAJAK DAN RETRIBUSI DAERAH (BP2RD)
+BADAN PENDAPATAN DAERAH (BAPENDA)
 Jl. Basuki Rahmat No. 01, Amuntai Tengah, Kab. Hulu Sungai Utara, Kalimantan Selatan
 
 ARSIP DOKUMEN SISTEM INFORMASI POTENSI PAJAK (SIPOTENSI HSU)
@@ -126,8 +125,8 @@ DESKRIPSI:
 ${item.description}
 
 Catatan Sistem:
-Dokumen ini tersimpan secara digital pada Database Firebase Firestore BP2RD Kabupaten Hulu Sungai Utara.
-Kesesuaian dan keabsahan dokumen diverifikasi oleh Bagian Tata Usaha dan Hukum BP2RD HSU.
+Dokumen ini tersimpan secara digital pada Database Firebase Firestore Bapenda Kabupaten Hulu Sungai Utara.
+Kesesuaian dan keabsahan dokumen diverifikasi oleh Bagian Tata Usaha dan Hukum Bapenda HSU.
 `;
 
     const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
@@ -160,37 +159,27 @@ Kesesuaian dan keabsahan dokumen diverifikasi oleh Bagian Tata Usaha dan Hukum B
                 Library Berkas &amp; Regulasi Daerah
               </h1>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                BP2RD HSU
+                Bapenda HSU
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Pusat penyimpanan digital peraturan daerah, SOP &amp; petunjuk teknis operasional, serta formulir blanko resmi BP2RD HSU.
+              Pusat penyimpanan digital peraturan daerah, SOP &amp; petunjuk teknis operasional, serta formulir blanko resmi Bapenda HSU.
             </p>
           </div>
         </div>
 
-        {/* Right Action: Input New File (Hanya untuk Admin) or Login Button */}
-        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
-          {currentUser ? (
-            currentUser.role === 'admin' && onOpenInputLibrary && (
-              <button
-                onClick={onOpenInputLibrary}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Tambah Berkas Baru</span>
-              </button>
-            )
-          ) : (
+        {/* Right Action: Input New File (Hanya untuk Admin) */}
+        {currentUser?.role === 'admin' && onOpenInputLibrary && (
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
             <button
-              onClick={onOpenLogin}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white text-xs font-bold transition-all cursor-pointer"
+              onClick={onOpenInputLibrary}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all cursor-pointer"
             >
-              <LogIn className="w-4 h-4 text-emerald-400" />
-              <span>Login Akses Internal</span>
+              <Plus className="w-4 h-4" />
+              <span>Tambah Berkas Baru</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Banner Status Akses Kategori Berkas */}
@@ -222,7 +211,7 @@ Kesesuaian dan keabsahan dokumen diverifikasi oleh Bagian Tata Usaha dan Hukum B
               </div>
               <div>
                 <p className="font-bold text-slate-200">
-                  Repositori Dokumen Resmi BP2RD HSU
+                  Repositori Dokumen Resmi Bapenda HSU
                 </p>
                 <p className="text-slate-400 text-[11px] mt-0.5">
                   Menampilkan kategori berkas: <strong className="text-emerald-400">Perda &amp; Regulasi</strong>, <strong className="text-blue-400">SOP &amp; Juknis</strong>, dan <strong className="text-amber-400">Formulir Blanko</strong>.

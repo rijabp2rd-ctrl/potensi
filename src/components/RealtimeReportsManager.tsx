@@ -248,7 +248,7 @@ export const RealtimeReportsManager: React.FC<RealtimeReportsManagerProps> = ({
         potensi: {
           ...prev.potensi!,
           statusVerifikasi: newStatus,
-          verifiedBy: currentUser?.name || 'Aparatur BP2RD',
+          verifiedBy: currentUser?.name || 'Aparatur Bapenda',
           verifiedAt: new Date().toISOString(),
           catatanVerifikasi: note || (newStatus === 'Setuju' ? 'Hasil inputan telah disetujui sah.' : newStatus === 'Verifikasi' ? 'Sedang dalam verifikasi data.' : 'Menunggu verifikasi.'),
         }
@@ -267,7 +267,7 @@ export const RealtimeReportsManager: React.FC<RealtimeReportsManagerProps> = ({
         pbb: {
           ...prev.pbb!,
           statusVerifikasi: newStatus,
-          verifiedBy: currentUser?.name || 'Aparatur BP2RD',
+          verifiedBy: currentUser?.name || 'Aparatur Bapenda',
           verifiedAt: new Date().toISOString(),
           catatanVerifikasi: note || (newStatus === 'Setuju' ? 'Ketetapan PBB telah disetujui.' : newStatus === 'Verifikasi' ? 'Sedang dalam verifikasi.' : 'Menunggu verifikasi.'),
         }
@@ -286,7 +286,7 @@ export const RealtimeReportsManager: React.FC<RealtimeReportsManagerProps> = ({
         retribusi: {
           ...prev.retribusi!,
           statusVerifikasi: newStatus,
-          verifiedBy: currentUser?.name || 'Aparatur BP2RD',
+          verifiedBy: currentUser?.name || 'Aparatur Bapenda',
           verifiedAt: new Date().toISOString(),
           catatanVerifikasi: note || (newStatus === 'Setuju' ? 'Potensi retribusi daerah telah disetujui sah.' : newStatus === 'Verifikasi' ? 'Sedang dalam verifikasi data.' : 'Menunggu verifikasi.'),
         }
@@ -348,7 +348,7 @@ export const RealtimeReportsManager: React.FC<RealtimeReportsManagerProps> = ({
     let csvContent = "data:text/csv;charset=utf-8,";
     
     if (selectedReportType === 'potensi' || selectedReportType === 'gabungan') {
-      csvContent += "DATA POTENSI PAJAK DAERAH BP2RD HSU\n";
+      csvContent += "DATA POTENSI PAJAK DAERAH BAPENDA HSU\n";
       csvContent += "No Formulir,Wajib Pajak,NPWPD,Jenis Pajak,Kecamatan,Kelurahan / Desa,Alamat Lengkap,Potensi Bulanan,Potensi Tahunan,Status Verifikasi,Petugas\n";
       filteredPotensi.forEach((p) => {
         csvContent += `"${p.nomorFormulir}","${p.namaWajibPajak}","${p.npwpd}","${p.jenisPajak}","${p.kecamatan}","${p.kelurahanDesa || '-'}","${(p.alamatLengkap || '-').replace(/"/g, '""')}",${p.potensiRupiahBulanan},${p.potensiRupiahTahunan},"${normalizeStatus(p.statusVerifikasi)}","${p.petugasPendata}"\n`;
@@ -357,7 +357,7 @@ export const RealtimeReportsManager: React.FC<RealtimeReportsManagerProps> = ({
     }
 
     if (selectedReportType === 'retribusi' || selectedReportType === 'gabungan') {
-      csvContent += "DATA HASIL INPUT POTENSI RETRIBUSI DAERAH BP2RD HSU\n";
+      csvContent += "DATA HASIL INPUT POTENSI RETRIBUSI DAERAH BAPENDA HSU\n";
       csvContent += "No Register,Tanggal,Golongan Retribusi,Sub Objek Retribusi,Sub Rekening,Pengelola,Kecamatan,Kelurahan / Desa,Alamat Lengkap,Tarif Satuan,Jumlah Satuan,Potensi Bulanan,Potensi Tahunan,Status Verifikasi,Petugas\n";
       filteredRetribusi.forEach((r) => {
         csvContent += `"${r.nomorRegister}","${r.tanggalPendataan}","${r.golonganRetribusi}","${r.subObjekRetribusi}","${r.subRekening || '-'}","${r.namaPengelola || '-'}","${r.kecamatan}","${r.kelurahanDesa || '-'}","${(r.alamatLengkap || '-').replace(/"/g, '""')}",${r.tarifSatuan},${r.jumlahSatuan},${r.potensiPerbulan},${r.potensiPertahun},"${normalizeStatus(r.statusVerifikasi)}","${r.petugasPendata}"\n`;
@@ -376,7 +376,7 @@ export const RealtimeReportsManager: React.FC<RealtimeReportsManagerProps> = ({
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Rekap_Laporan_BP2RD_HSU_${selectedReportType}_${Date.now()}.csv`);
+    link.setAttribute("download", `Rekap_Laporan_Bapenda_HSU_${selectedReportType}_${Date.now()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -394,13 +394,13 @@ export const RealtimeReportsManager: React.FC<RealtimeReportsManagerProps> = ({
 
     const officerName = currentUser?.name || 'Rija, S.STP, M.IP';
     const officerNip = currentUser?.nip || '19880512 201001 1 003';
-    const officerJabatan = currentUser?.jabatan || 'Kepala Bidang Pendataan & Penilaian BP2RD HSU';
+    const officerJabatan = currentUser?.jabatan || 'Kepala Bidang Pendataan & Penilaian Bapenda HSU';
 
     const htmlDoc = `<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>${reportTitle} - BP2RD HSU</title>
+  <title>${reportTitle} - Bapenda HSU</title>
   <style>
     @page { size: A4 landscape; margin: 12mm; }
     body { font-family: 'Times New Roman', Times, serif; color: #000; background: #fff; margin: 0; padding: 20px; line-height: 1.3; }
@@ -428,15 +428,15 @@ export const RealtimeReportsManager: React.FC<RealtimeReportsManagerProps> = ({
 </head>
 <body>
   <div class="no-print" style="margin-bottom: 20px; padding: 12px; background: #e0f2fe; border: 1px solid #0284c7; text-align: center; font-family: Arial, sans-serif;">
-    <strong>Dokumen Siap Cetak BP2RD Kab. Hulu Sungai Utara</strong> &bull; 
+    <strong>Dokumen Siap Cetak Bapenda Kab. Hulu Sungai Utara</strong> &bull; 
     <button onclick="window.print()" style="padding: 6px 14px; font-weight: bold; background: #0284c7; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Cetak Sekarang (Print / Save PDF)</button>
   </div>
 
   <div class="kop">
     <h3>Pemerintah Kabupaten Hulu Sungai Utara</h3>
-    <h2>Badan Pengelola Pajak dan Retribusi Daerah</h2>
+    <h2>Badan Pendapatan Daerah</h2>
     <p>Jl. Basuki Rahmat No. 01, Telp. (0511) 4781234, Amuntai - Kalimantan Selatan 71414</p>
-    <p>Email: bp2rd@hulusungaiutarakab.go.id &bull; Laman Resmi: bp2rd.hulusungaiutarakab.go.id</p>
+    <p>Email: bapenda@hulusungaiutarakab.go.id &bull; Laman Resmi: bapenda.hulusungaiutarakab.go.id</p>
   </div>
 
   <div class="judul-laporan">
@@ -599,7 +599,7 @@ export const RealtimeReportsManager: React.FC<RealtimeReportsManagerProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Laporan_Resmi_BP2RD_HSU_${selectedReportType}_${Date.now()}.html`;
+    link.download = `Laporan_Resmi_Bapenda_HSU_${selectedReportType}_${Date.now()}.html`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -608,7 +608,7 @@ export const RealtimeReportsManager: React.FC<RealtimeReportsManagerProps> = ({
 
   // Copy quick summary to clipboard
   const handleCopySummary = () => {
-    const text = `=== REKAP LAPORAN FISKAL BP2RD KAB. HULU SUNGAI UTARA ===
+    const text = `=== REKAP LAPORAN FISKAL BAPENDA KAB. HULU SUNGAI UTARA ===
 Wilayah Cakupan: ${filterKecamatan === 'all' ? 'Seluruh Kabupaten HSU (10 Kecamatan)' : filterKecamatan}
 Tanggal Rekap  : ${currentDateFormatted}
 
@@ -624,7 +624,7 @@ RINGKASAN FISKAL:
 - Realisasi Lunas PBB  : ${formatRupiah(totalPbbLunas)}
 - Sisa Piutang PBB     : ${formatRupiah(totalPbbPiutang)}
 
-Diterbitkan oleh: Sistem Informasi SIPOTENSI BP2RD Kabupaten Hulu Sungai Utara`;
+Diterbitkan oleh: Sistem Informasi SIPOTENSI Bapenda Kabupaten Hulu Sungai Utara`;
 
     navigator.clipboard.writeText(text).then(() => {
       setCopiedSuccess(true);
@@ -2296,7 +2296,7 @@ Diterbitkan oleh: Sistem Informasi SIPOTENSI BP2RD Kabupaten Hulu Sungai Utara`;
                   <span>Aksi Verifikasi &amp; Persetujuan Laporan</span>
                 </h4>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Sebagai Aparatur BP2RD ({currentUser?.name}), tentukan status verifikasi terhadap data hasil inputan ini:
+                  Sebagai Aparatur Bapenda ({currentUser?.name}), tentukan status verifikasi terhadap data hasil inputan ini:
                 </p>
               </div>
 
@@ -2567,7 +2567,7 @@ Diterbitkan oleh: Sistem Informasi SIPOTENSI BP2RD Kabupaten Hulu Sungai Utara`;
           </div>
         </div>
       )}
-      {/* MODAL CETAK REKAP LAPORAN RESMI (Kop Surat Pemkab HSU & BP2RD) */}
+      {/* MODAL CETAK REKAP LAPORAN RESMI (Kop Surat Pemkab HSU & Bapenda) */}
       {isPrintModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
           <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl relative my-8 max-h-[90vh] flex flex-col justify-between">
@@ -2583,7 +2583,7 @@ Diterbitkan oleh: Sistem Informasi SIPOTENSI BP2RD Kabupaten Hulu Sungai Utara`;
                     Pratinjau &amp; Cetak Rekapitulasi Laporan Resmi
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Format Kop Surat Resmi Badan Pengelola Pajak dan Retribusi Daerah Kab. Hulu Sungai Utara
+                    Format Kop Surat Resmi Badan Pendapatan Daerah Kab. Hulu Sungai Utara
                   </p>
                 </div>
               </div>
@@ -2605,13 +2605,13 @@ Diterbitkan oleh: Sistem Informasi SIPOTENSI BP2RD Kabupaten Hulu Sungai Utara`;
                   PEMERINTAH KABUPATEN HULU SUNGAI UTARA
                 </h4>
                 <h2 className="text-lg font-black tracking-wide uppercase mt-1 mb-1">
-                  BADAN PENGELOLA PAJAK DAN RETRIBUSI DAERAH
+                  BADAN PENDAPATAN DAERAH
                 </h2>
                 <p className="text-[10px] font-sans text-slate-700 m-0">
                   Jl. Basuki Rahmat No. 01, Telp. (0511) 4781234, Amuntai - Kalimantan Selatan 71414
                 </p>
                 <p className="text-[9px] font-sans text-slate-600 m-0">
-                  Email: bp2rd@hulusungaiutarakab.go.id &bull; Laman: bp2rd.hulusungaiutarakab.go.id
+                  Email: bapenda@hulusungaiutarakab.go.id &bull; Laman: bapenda.hulusungaiutarakab.go.id
                 </p>
               </div>
 

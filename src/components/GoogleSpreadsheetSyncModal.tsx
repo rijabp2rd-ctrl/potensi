@@ -110,7 +110,7 @@ export const GoogleSpreadsheetSyncModal: React.FC<GoogleSpreadsheetSyncModalProp
   // OAuth Connection Form State
   const [activeTabMode, setActiveTabMode] = useState<'create' | 'link' | 'drive'>('create');
   const [newSheetTitle, setNewSheetTitle] = useState<string>(
-    `SIPOTENSI BP2RD HSU - Database Master PAD (${new Date().toLocaleDateString('id-ID')})`
+    `SIPOTENSI Bapenda HSU - Database Master PAD (${new Date().toLocaleDateString('id-ID')})`
   );
   const [inputUrlOrId, setInputUrlOrId] = useState<string>('');
   const [driveFiles, setDriveFiles] = useState<DriveFileItem[]>([]);
@@ -163,7 +163,7 @@ export const GoogleSpreadsheetSyncModal: React.FC<GoogleSpreadsheetSyncModalProp
       setPasscodeError(null);
       setStatusMessage(null);
     } else {
-      setPasscodeError('Kode Login Spreadsheet tidak sesuai. Silakan masukkan Kode Login resmi yang diatur oleh Admin BP2RD HSU.');
+      setPasscodeError('Kode Login Spreadsheet tidak sesuai. Silakan masukkan Kode Login resmi yang diatur oleh Admin Bapenda HSU.');
     }
   };
 
@@ -185,7 +185,7 @@ export const GoogleSpreadsheetSyncModal: React.FC<GoogleSpreadsheetSyncModalProp
       ...activeSettings,
       spreadsheetPasscodeHash: await hashVerificationCode(trimmed),
       spreadsheetPasscodeMasked: maskSecretCode(trimmed),
-      updatedBy: currentUser?.name || 'Administrator BP2RD HSU',
+      updatedBy: currentUser?.name || 'Administrator Bapenda HSU',
       updatedAt: new Date().toISOString(),
     };
 
@@ -554,7 +554,7 @@ export const GoogleSpreadsheetSyncModal: React.FC<GoogleSpreadsheetSyncModalProp
               <p className="text-xs text-slate-400 mt-0.5">
                 {isUnlocked
                   ? 'Sinkronisasi basis data Potensi Pajak, Retribusi Daerah, PBB-P2, IKM & Berkas ke Google Spreadsheet'
-                  : 'Masukkan Kode Login Keamanan BP2RD HSU untuk membuka pengaturan & koneksi Google Spreadsheet'}
+                  : 'Masukkan Kode Login Keamanan Bapenda HSU untuk membuka pengaturan & koneksi Google Spreadsheet'}
               </p>
             </div>
           </div>
@@ -582,7 +582,7 @@ export const GoogleSpreadsheetSyncModal: React.FC<GoogleSpreadsheetSyncModalProp
                   Verifikasi Kode Login Spreadsheet
                 </h4>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                  Halaman integrasi Google Spreadsheet &amp; Kode.gs dilindungi dengan kode otorisasi internal BP2RD Kabupaten Hulu Sungai Utara.
+                  Halaman integrasi Google Spreadsheet &amp; Kode.gs dilindungi dengan kode otorisasi internal Bapenda Kabupaten Hulu Sungai Utara.
                 </p>
               </div>
 
@@ -605,7 +605,7 @@ export const GoogleSpreadsheetSyncModal: React.FC<GoogleSpreadsheetSyncModalProp
                       setPasscodeInput(e.target.value);
                       if (passcodeError) setPasscodeError(null);
                     }}
-                    placeholder="Masukkan Kode Login (Contoh: BP2RD2026)"
+                    placeholder="Masukkan Kode Login Spreadsheet"
                     autoFocus
                     className="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl pl-4 pr-10 py-3 text-sm font-mono tracking-wider text-white placeholder-slate-500 focus:outline-none"
                   />
@@ -1087,7 +1087,7 @@ export const GoogleSpreadsheetSyncModal: React.FC<GoogleSpreadsheetSyncModalProp
                             type="text"
                             value={newSheetTitle}
                             onChange={(e) => setNewSheetTitle(e.target.value)}
-                            placeholder="Contoh: SIPOTENSI BP2RD HSU - Database Master PAD"
+                            placeholder="Contoh: SIPOTENSI Bapenda HSU - Database Master PAD"
                             className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                           />
                         </div>

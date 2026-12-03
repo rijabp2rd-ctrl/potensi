@@ -147,7 +147,7 @@ export const AdminInputLibraryBerkas: React.FC<AdminInputLibraryBerkasProps> = (
     const derivedTitleFromFile = fileName.trim()
       ? fileName.trim().replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim()
       : '';
-    const finalTitle = title.trim() || derivedTitleFromFile || nomorBerkas.trim() || `${getCategoryLabel(category)} BP2RD HSU`;
+    const finalTitle = title.trim() || derivedTitleFromFile || nomorBerkas.trim() || `${getCategoryLabel(category)} Bapenda HSU`;
 
     if (!title.trim() && !fileName.trim() && !nomorBerkas.trim() && !description.trim()) {
       setFormError('Mohon isi minimal Judul Dokumen, Nama File, atau Upload File terlebih dahulu.');
@@ -157,7 +157,7 @@ export const AdminInputLibraryBerkas: React.FC<AdminInputLibraryBerkasProps> = (
     const finalNomorBerkas = nomorBerkas.trim() || `DOC-HSU/${new Date().getFullYear()}/${Date.now().toString().slice(-4)}`;
     const finalFileName = fileName.trim() || `${finalTitle.replace(/\s+/g, '_').slice(0, 40)}.pdf`;
     const finalFileType = fileName.trim() ? detectFileTypeFromName(finalFileName) : fileType;
-    const finalDescription = description.trim() || `Dokumen resmi ${getCategoryLabel(category)}: ${finalTitle} (${finalNomorBerkas}) — Repositori Digital BP2RD Kabupaten Hulu Sungai Utara.`;
+    const finalDescription = description.trim() || `Dokumen resmi ${getCategoryLabel(category)}: ${finalTitle} (${finalNomorBerkas}) — Repositori Digital Bapenda Kabupaten Hulu Sungai Utara.`;
 
     const nowMeta = formatWaktuPenginputan();
     const finalTanggal = tanggalUpload || nowMeta.tanggalUpload;
@@ -166,7 +166,7 @@ export const AdminInputLibraryBerkas: React.FC<AdminInputLibraryBerkasProps> = (
 
     const tags = tagsInput.trim()
       ? tagsInput.split(',').map(t => t.trim()).filter(Boolean)
-      : [getCategoryLabel(category), 'BP2RD HSU', String(new Date().getFullYear())];
+      : [getCategoryLabel(category), 'Bapenda HSU', String(new Date().getFullYear())];
 
     const newEntry: LibraryBerkasEntry = {
       id: `lib-${Date.now()}`,
@@ -180,7 +180,7 @@ export const AdminInputLibraryBerkas: React.FC<AdminInputLibraryBerkasProps> = (
       fileType: finalFileType,
       fileUrl: fileUrl || undefined,
       isPublic: isPublicCategory,
-      uploadedBy: currentUser?.name || 'Administrator BP2RD HSU',
+      uploadedBy: currentUser?.name || 'Administrator Bapenda HSU',
       uploadedRole: currentUser?.role || 'admin',
       tanggalUpload: finalTanggal,
       jamUpload: finalJam,
@@ -220,7 +220,7 @@ export const AdminInputLibraryBerkas: React.FC<AdminInputLibraryBerkasProps> = (
               Tambah Berkas Digital Baru
             </h1>
             <p className="text-xs text-slate-400 mt-0.5">
-              Registrasi dokumen regulasi publik atau arsip internal langsung ke Database Firebase Firestore BP2RD HSU.
+              Registrasi dokumen regulasi publik atau arsip internal langsung ke Database Firebase Firestore Bapenda HSU.
             </p>
           </div>
         </div>

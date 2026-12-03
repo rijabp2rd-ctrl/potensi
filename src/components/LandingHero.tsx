@@ -119,7 +119,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
     },
     {
       title: 'Pelaporan & Verifikasi Terpadu',
-      desc: 'Alur verifikasi berjenjang, cetak rekapitulasi resmi ber-kop BP2RD HSU, serta ekspor Spreadsheet.',
+      desc: 'Alur verifikasi berjenjang, cetak rekapitulasi resmi ber-kop Bapenda HSU, serta ekspor Spreadsheet.',
       icon: Layers,
       gradient: 'from-sky-500 to-blue-600',
       action: () => (currentUser ? onSelectTab('laporan') : onOpenLogin()),
@@ -287,7 +287,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 transition={{ duration: 0.55, ease: EASE_OUT_EXPO }}
                 className="text-xs sm:text-sm font-medium tracking-wide text-sky-300/90 mb-4"
               >
-                Portal Resmi BP2RD &middot; Kabupaten Hulu Sungai Utara &middot; Amuntai
+                Portal Resmi Bapenda &middot; Kabupaten Hulu Sungai Utara &middot; Amuntai
               </motion.p>
 
               <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight leading-[1.15] text-white [text-wrap:balance]">
@@ -755,7 +755,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               className="inline-flex items-center gap-2 text-xs font-bold text-[#1d286b] hover:text-blue-700 transition-colors cursor-pointer"
             >
               <FolderArchive className="w-4 h-4" />
-              <span>Buka Seluruh Library Berkas BP2RD HSU</span>
+              <span>Buka Seluruh Library Berkas Bapenda HSU</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </motion.div>
@@ -800,7 +800,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                       <BarChart3 className="w-4 h-4 text-white" />
                     </div>
                     <span className="text-xs font-extrabold tracking-wide text-white">
-                      Dashboard Fiskal BP2RD HSU
+                      Dashboard Fiskal Bapenda HSU
                     </span>
                   </div>
 
@@ -1035,7 +1035,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
             className="text-center max-w-2xl mx-auto mb-8"
           >
             <h2 className="text-xl sm:text-2xl font-extrabold text-[#161c46] tracking-tight">
-              Keunggulan Sistem SIPOTENSI BP2RD HSU
+              Keunggulan Sistem SIPOTENSI Bapenda HSU
             </h2>
           </motion.div>
 
@@ -1049,7 +1049,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               {
                 icon: ShieldCheck,
                 title: 'Verifikasi Berjenjang',
-                desc: 'Kontrol akses terpisah untuk publik, petugas lapangan, dan administrator BP2RD HSU.',
+                desc: 'Kontrol akses terpisah untuk publik, petugas lapangan, dan administrator Bapenda HSU.',
               },
               {
                 icon: Clock,

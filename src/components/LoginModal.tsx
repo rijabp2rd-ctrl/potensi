@@ -96,7 +96,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
-                BP2RD Hulu Sungai Utara &bull; Database Cloud
+                Bapenda Hulu Sungai Utara &bull; Database Cloud
               </p>
             </div>
           </div>
@@ -160,7 +160,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         {authMode === 'google' && (
           <div className="py-5 space-y-3.5">
             <p className="text-xs text-slate-400 leading-relaxed">
-              Masuk menggunakan Google OAuth Firebase terintegrasi cloud database BP2RD:
+              Masuk menggunakan Google OAuth Firebase terintegrasi cloud database Bapenda:
             </p>
 
             <button
@@ -233,7 +233,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                       : 'bg-slate-950 text-slate-400 border-slate-800'
                   }`}
                 >
-                  Admin BP2RD
+                  Admin Bapenda
                 </button>
                 <button
                   type="button"

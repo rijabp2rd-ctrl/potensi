@@ -408,7 +408,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
       latitude,
       longitude,
       akurasiGps: gpsAccuracy || 8,
-      petugasValidasi: currentUser?.name || 'Petugas Validasi BP2RD HSU',
+      petugasValidasi: currentUser?.name || 'Petugas Validasi Bapenda HSU',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -619,7 +619,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
                       </span>
                     </div>
                     <p className="text-[10px] text-amber-400/80 mt-1">
-                      Tetap dapat direkam untuk pendataan &amp; penerbitan NOP oleh BP2RD
+                      Tetap dapat direkam untuk pendataan &amp; penerbitan NOP oleh Bapenda
                     </p>
                   </>
                 )}
@@ -1207,7 +1207,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
               </div>
             </div>
 
-            {/* Sub-Panel: D. TABEL RESMI LEMBAR SPPT PBB-P2 (SESUAI DOKUMEN RESMI BP2RD HSU) */}
+            {/* Sub-Panel: D. TABEL RESMI LEMBAR SPPT PBB-P2 (SESUAI DOKUMEN RESMI BAPENDA HSU) */}
             <div className="rounded-2xl border-2 border-slate-700 bg-slate-950 overflow-hidden shadow-2xl">
               <div className="px-5 py-3.5 bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 border-b border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -1807,7 +1807,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
             pbbTerhutang: calcResult.totalPbbHarusDibayar,
             statusPembayaran,
             bankTempatBayar,
-            petugasValidasi: currentUser?.name || 'Petugas Validasi BP2RD HSU',
+            petugasValidasi: currentUser?.name || 'Petugas Validasi Bapenda HSU',
           }}
           onClose={() => setShowCurrentSpptModal(false)}
         />

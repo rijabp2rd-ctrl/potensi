@@ -284,7 +284,7 @@ export const PotensiPajakForm: React.FC<PotensiPajakFormProps> = ({
       potensiRupiahBulanan: potensiBulanan,
       potensiRupiahTahunan: potensiTahunan,
       statusVerifikasi: currentUser?.role === 'admin' ? 'Terverifikasi' : 'Dalam Proses',
-      petugasPendata: currentUser?.name || 'Petugas Lapangan BP2RD HSU',
+      petugasPendata: currentUser?.name || 'Petugas Lapangan Bapenda HSU',
       catatanPetugas,
       dpaFileUrl: dpaFileUrl || undefined,
       dpaFileName: dpaFileName || undefined,

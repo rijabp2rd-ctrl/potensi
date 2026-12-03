@@ -89,13 +89,13 @@ export function getDefaultSecuritySettings(): AppSecuritySettings {
     protectRetribusi: true,
     saveCodeHash: '', // Computed lazily / verified against DEFAULT_SAVE_VERIFICATION_CODE if empty
     saveCodeMasked: maskSecretCode(DEFAULT_SAVE_VERIFICATION_CODE),
-    saveCodeHint: 'Hubungi Admin BP2RD Kab. HSU untuk mendapatkan Kode Verifikasi Simpan Data.',
+    saveCodeHint: 'Hubungi Admin Bapenda Kab. HSU untuk mendapatkan Kode Verifikasi Simpan Data.',
     cloudflareEnabled: true,
     cloudflareMode: 'managed',
     spreadsheetPasscodeHash: '',
     spreadsheetPasscodeMasked: maskSecretCode(DEFAULT_SPREADSHEET_PASSCODE),
     updatedAt: new Date().toISOString(),
-    updatedBy: 'Sistem Default BP2RD HSU',
+    updatedBy: 'Sistem Default Bapenda HSU',
   };
 }
 
@@ -197,7 +197,7 @@ export async function saveSecuritySettingsToFirestore(
     saveCodeHint: (settings.saveCodeHint || '').slice(0, 280),
     saveCodeMasked: (settings.saveCodeMasked || '').slice(0, 40),
     spreadsheetPasscodeMasked: (settings.spreadsheetPasscodeMasked || '').slice(0, 40),
-    updatedBy: (settings.updatedBy || 'Administrator BP2RD HSU').slice(0, 120),
+    updatedBy: (settings.updatedBy || 'Administrator Bapenda HSU').slice(0, 120),
     updatedAt: new Date().toISOString(),
   };
 

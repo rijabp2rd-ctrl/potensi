@@ -29,7 +29,7 @@ export const KECAMATAN_HSU: KecamatanHsuInfo[] = [
     nama: 'Kecamatan Amuntai Tengah',
     lat: -2.424458,
     lng: 115.247231,
-    deskripsi: 'Pusat Kota Amuntai, Kantor Bupati & Kantor BP2RD HSU, Sentra Perdagangan & Jasa',
+    deskripsi: 'Pusat Kota Amuntai, Kantor Bupati & Kantor Bapenda HSU, Sentra Perdagangan & Jasa',
     kelurahanContoh: ['Murung Sari', 'Antasari', 'Kebun Sari', 'Sungai Malang', 'Paliwara', 'Danau Cermin', 'Tigarun'],
   },
   {
@@ -101,7 +101,7 @@ export const KECAMATAN_HSU_OPTIONS = KECAMATAN_HSU.map((k) => k.nama);
 
 export const TITIK_PRESET_HSU = [
   {
-    label: 'Kantor BP2RD / BAPENDA HSU (Pusat Amuntai)',
+    label: 'Kantor Bapenda HSU (Pusat Amuntai)',
     kecamatan: 'Kecamatan Amuntai Tengah',
     lat: -2.424458,
     lng: 115.247231,

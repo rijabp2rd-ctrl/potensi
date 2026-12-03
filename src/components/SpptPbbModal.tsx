@@ -106,7 +106,7 @@ export const SpptPbbModal: React.FC<SpptPbbModalProps> = ({ entry, onClose }) =>
                   Pemerintah Kabupaten Hulu Sungai Utara
                 </h3>
                 <h4 className="text-xs sm:text-sm font-extrabold text-teal-400 uppercase tracking-widest">
-                  Badan Pengelola Pendapatan dan Retribusi Daerah (BP2RD)
+                  Badan Pendapatan Daerah (Bapenda)
                 </h4>
                 <p className="text-[11px] text-slate-400">
                   Jl. Basuki Rahmat No. 01, Amuntai &bull; Call Center PBB-P2: (0527) 61234 &bull; SIPOTENSI HSU
@@ -196,7 +196,7 @@ export const SpptPbbModal: React.FC<SpptPbbModalProps> = ({ entry, onClose }) =>
               <span className="text-xs font-bold text-white uppercase tracking-wider">
                 Tabel Rincian Objek Pajak Bumi &amp; Bangunan
               </span>
-              <span className="text-[10px] text-slate-400 font-mono">Standar Penilaian BP2RD HSU</span>
+              <span className="text-[10px] text-slate-400 font-mono">Standar Penilaian Bapenda HSU</span>
             </div>
 
             <div className="overflow-x-auto">
@@ -337,10 +337,10 @@ export const SpptPbbModal: React.FC<SpptPbbModalProps> = ({ entry, onClose }) =>
             <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-1">
               <span className="text-slate-400 block text-[10px] uppercase font-bold flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                <span>Verifikasi Validasi BP2RD</span>
+                <span>Verifikasi Validasi Bapenda</span>
               </span>
               <span className="text-xs font-bold text-emerald-400 block">
-                {entry.petugasValidasi || 'Petugas Validasi BP2RD HSU'}
+                {entry.petugasValidasi || 'Petugas Validasi Bapenda HSU'}
               </span>
               <span className="text-[10px] text-slate-500">Tercatat pada Database SIPOTENSI</span>
             </div>
@@ -349,7 +349,7 @@ export const SpptPbbModal: React.FC<SpptPbbModalProps> = ({ entry, onClose }) =>
           {/* Action Footer */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
             <div className="text-[11px] text-slate-400">
-              Dicetak melalui Sistem Informasi Pemetaan Potensi (SIPOTENSI) BP2RD Kab. Hulu Sungai Utara.
+              Dicetak melalui Sistem Informasi Pemetaan Potensi (SIPOTENSI) Bapenda Kab. Hulu Sungai Utara.
             </div>
 
             <div className="flex items-center gap-2">

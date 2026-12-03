@@ -154,7 +154,7 @@ export const AdminSecuritySettings: React.FC<AdminSecuritySettingsProps> = ({
         cloudflareEnabled,
         cloudflareMode,
         updatedAt: new Date().toISOString(),
-        updatedBy: currentUser?.name || 'Administrator BP2RD HSU',
+        updatedBy: currentUser?.name || 'Administrator Bapenda HSU',
       };
 
       const res = await saveSecuritySettingsToFirestore(updated);
@@ -208,7 +208,7 @@ export const AdminSecuritySettings: React.FC<AdminSecuritySettingsProps> = ({
         spreadsheetPasscodeHash: nextSheetHash,
         spreadsheetPasscodeMasked: nextSheetMasked,
         updatedAt: new Date().toISOString(),
-        updatedBy: currentUser?.name || 'Administrator BP2RD HSU',
+        updatedBy: currentUser?.name || 'Administrator Bapenda HSU',
       };
 
       const res = await saveSecuritySettingsToFirestore(
@@ -258,7 +258,7 @@ export const AdminSecuritySettings: React.FC<AdminSecuritySettingsProps> = ({
               Pengaturan Kode Simpan Data &amp; Spreadsheet
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-              Panel khusus Administrator BP2RD HSU untuk mengatur kode verifikasi simpan data, integrasi Cloudflare Security, dan koneksi Google Spreadsheet.
+              Panel khusus Administrator Bapenda HSU untuk mengatur kode verifikasi simpan data, integrasi Cloudflare Security, dan koneksi Google Spreadsheet.
             </p>
           </div>
         </div>
@@ -484,7 +484,7 @@ export const AdminSecuritySettings: React.FC<AdminSecuritySettingsProps> = ({
                   value={saveCodeHint}
                   onChange={(e) => setSaveCodeHint(e.target.value)}
                   maxLength={260}
-                  placeholder="Contoh: Hubungi Admin BP2RD HSU untuk kode harian."
+                  placeholder="Contoh: Hubungi Admin Bapenda HSU untuk kode harian."
                   className="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none"
                 />
                 <p className="text-[11px] text-slate-400">
@@ -596,7 +596,7 @@ export const AdminSecuritySettings: React.FC<AdminSecuritySettingsProps> = ({
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Untuk domain produksi BP2RD HSU, tambahkan environment variable{' '}
+                    Untuk domain produksi Bapenda HSU, tambahkan environment variable{' '}
                     <code className="text-orange-300 bg-slate-900 px-1.5 py-0.5 rounded">
                       VITE_CLOUDFLARE_TURNSTILE_SITE_KEY
                     </code>{' '}

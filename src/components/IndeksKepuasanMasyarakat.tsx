@@ -24,7 +24,6 @@ import {
   Layers,
   Info,
   ShieldCheck,
-  Lock,
   Pencil,
   Trash2,
   Edit3,
@@ -415,7 +414,7 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Rekap_IKM_BP2RD_HSU_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `Rekap_IKM_Bapenda_HSU_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -443,7 +442,7 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
                 <span>Indeks Kepuasan Masyarakat (IKM)</span>
               </span>
               <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
-                BP2RD Hulu Sungai Utara
+                Bapenda Hulu Sungai Utara
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -470,7 +469,7 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
               <span>Form Survei IKM</span>
             </button>
 
-            {isAdmin ? (
+            {isAdmin && (
               <button
                 onClick={() => setActiveSubTab('rekap')}
                 className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2 cursor-pointer ${
@@ -490,14 +489,6 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
                   </span>
                 )}
               </button>
-            ) : (
-              <div 
-                title="Rekap Laporan IKM hanya dapat diakses oleh Administrator BP2RD"
-                className="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-500 flex items-center gap-1.5 cursor-not-allowed select-none"
-              >
-                <Lock className="w-3.5 h-3.5 text-slate-600" />
-                <span>Rekap Laporan (Admin)</span>
-              </div>
             )}
           </div>
         </div>
@@ -519,7 +510,7 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
                   <span>Identitas Responden &amp; Kegiatan Pelayanan</span>
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
-                  Isikan data Wajib Pajak / masyarakat yang menerima pelayanan dari BP2RD HSU.
+                  Isikan data Wajib Pajak / masyarakat yang menerima pelayanan dari Bapenda HSU.
                 </p>
               </div>
 
@@ -679,7 +670,7 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
                     rows={3}
                     value={saranMasukan}
                     onChange={(e) => setSaranMasukan(e.target.value)}
-                    placeholder="Tuliskan apresiasi, saran, atau kritik membangun untuk peningkatan mutu layanan BP2RD Kabupaten Hulu Sungai Utara..."
+                    placeholder="Tuliskan apresiasi, saran, atau kritik membangun untuk peningkatan mutu layanan Bapenda Kabupaten Hulu Sungai Utara..."
                     className="w-full bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -867,7 +858,7 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
                   <span>Rincian Rata-Rata Nilai 5 Pernyataan Evaluasi (Max 20 Poin)</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Distribusi penilaian responden terhadap masing-masing unsur pelayanan BP2RD HSU.
+                  Distribusi penilaian responden terhadap masing-masing unsur pelayanan Bapenda HSU.
                 </p>
               </div>
 
@@ -1095,10 +1086,10 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
               <ShieldCheck className="w-8 h-8" />
             </div>
             <h2 className="text-xl font-bold text-white">
-              Akses Rekap IKM Khusus Administrator BP2RD
+              Akses Rekap IKM Khusus Administrator Bapenda
             </h2>
             <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-              Tabel rekapitulasi nilai responden, rata-rata skor per pernyataan, dan dokumen cetak hasil survei Indeks Kepuasan Masyarakat hanya dapat diakses oleh akun dengan peran <strong>Admin BP2RD</strong>.
+              Tabel rekapitulasi nilai responden, rata-rata skor per pernyataan, dan dokumen cetak hasil survei Indeks Kepuasan Masyarakat hanya dapat diakses oleh akun dengan peran <strong>Admin Bapenda</strong>.
             </p>
             <div className="mt-6 flex items-center justify-center">
               <button
@@ -1138,16 +1129,16 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
             {/* Area Lembar Kertas Cetak Putih (Printable Area) */}
             <div className="printable-area bg-white text-slate-900 p-8 my-5 rounded-2xl shadow-inner font-serif text-xs">
               
-              {/* Kop Surat Pemkab HSU & BP2RD */}
+              {/* Kop Surat Pemkab HSU & Bapenda */}
               <div className="border-b-4 border-double border-slate-900 pb-3 mb-5 text-center">
                 <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 leading-tight">
                   PEMERINTAH KABUPATEN HULU SUNGAI UTARA
                 </h2>
                 <h1 className="text-base font-black uppercase tracking-wide text-slate-950 my-1">
-                  BADAN PENGELOLAAN PENDAPATAN DAERAH (BP2RD)
+                  BADAN PENDAPATAN DAERAH (BAPENDA)
                 </h1>
                 <p className="text-[10px] text-slate-700 font-sans italic">
-                  Jl. Basuki Rahmat No. 01, Amuntai &bull; Telp. (0527) 61234 &bull; Email: bp2rd@hulusungaiutarakab.go.id &bull; Kodepos 71415
+                  Jl. Basuki Rahmat No. 01, Amuntai &bull; Telp. (0527) 61234 &bull; Email: bapenda@hulusungaiutarakab.go.id &bull; Kodepos 71415
                 </p>
               </div>
 
@@ -1251,7 +1242,7 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
               <div className="flex justify-between items-center text-[11px] font-sans pt-6 mt-6 border-t border-slate-300">
                 <div className="text-center w-52">
                   <p>Mengetahui,</p>
-                  <p className="font-bold">Kepala BP2RD Kab. HSU</p>
+                  <p className="font-bold">Kepala Bapenda Kab. HSU</p>
                   <div className="h-16"></div>
                   <p className="font-bold underline">H. SUPIAN, S.Sos, M.AP</p>
                   <p className="text-[9px] text-slate-600">NIP. 19740612 199803 1 004</p>
@@ -1578,7 +1569,7 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
             </div>
 
             <p className="text-[11px] text-rose-400/90 leading-relaxed mb-5">
-              ⚠️ Data yang dihapus akan segera disinkronkan ke Firestore database dan mempengaruhi kalkulasi rata-rata indeks kepuasan masyarakat BP2RD Kabupaten HSU.
+              ⚠️ Data yang dihapus akan segera disinkronkan ke Firestore database dan mempengaruhi kalkulasi rata-rata indeks kepuasan masyarakat Bapenda Kabupaten HSU.
             </p>
 
             <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800">

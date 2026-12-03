@@ -397,13 +397,13 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           </div>
         </div>
 
-        {/* Rekomendasi Penggalian Potensi Cerdas BP2RD */}
+        {/* Rekomendasi Penggalian Potensi Cerdas Bapenda */}
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 mb-3">
               <Zap className="w-5 h-5 text-amber-400" />
               <h2 className="text-base font-extrabold text-white">
-                Rekomendasi Fiskal BP2RD HSU
+                Rekomendasi Fiskal Bapenda HSU
               </h2>
             </div>
             <p className="text-xs text-slate-400 mb-4">

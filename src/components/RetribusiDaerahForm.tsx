@@ -358,7 +358,7 @@ export const RetribusiDaerahForm: React.FC<RetribusiDaerahFormProps> = ({
       fotoObjekRetribusiName: fotoObjekName || undefined,
       fotoObjekRetribusiSize: fotoObjekSize || undefined,
       statusVerifikasi: 'Terverifikasi',
-      petugasPendata: currentUser?.name || 'Petugas Pendata BP2RD HSU',
+      petugasPendata: currentUser?.name || 'Petugas Pendata Bapenda HSU',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };

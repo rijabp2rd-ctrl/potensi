@@ -36,7 +36,7 @@ export const GoogleWorkspaceService = {
     const token = await getAccessToken();
     if (!token) throw new Error('Akses Google Workspace belum diautentikasi. Silakan login dengan Google.');
 
-    const q = customQuery || "mimeType = 'application/vnd.google-apps.spreadsheet' or mimeType contains 'spreadsheet' or name contains 'BP2RD' or name contains 'SIPOTENSI'";
+    const q = customQuery || "mimeType = 'application/vnd.google-apps.spreadsheet' or mimeType contains 'spreadsheet' or name contains 'Bapenda' or name contains 'BP2RD' or name contains 'SIPOTENSI'";
     const url = `https://www.googleapis.com/drive/v3/files?pageSize=25&fields=files(id,name,mimeType,webViewLink,iconLink,createdTime,modifiedTime,size)&q=${encodeURIComponent(
       `trashed = false and (${q})`
     )}&orderBy=modifiedTime desc`;
@@ -79,7 +79,7 @@ export const GoogleWorkspaceService = {
     const sheets = (data.sheets || []).map((s: any) => s.properties?.title || '');
     return {
       id: data.spreadsheetId,
-      title: data.properties?.title || 'Spreadsheet BP2RD',
+      title: data.properties?.title || 'Spreadsheet Bapenda',
       spreadsheetUrl: data.spreadsheetUrl || `https://docs.google.com/spreadsheets/d/${data.spreadsheetId}/edit`,
       sheets,
     };
@@ -123,12 +123,12 @@ export const GoogleWorkspaceService = {
     }
   },
 
-  // 4. Create a new Google Spreadsheet in user's Drive with official BP2RD sheets
+  // 4. Create a new Google Spreadsheet in user's Drive with official Bapenda sheets
   async createSpreadsheetInDrive(customTitle?: string): Promise<{ id: string; title: string; spreadsheetUrl: string }> {
     const token = await getAccessToken();
     if (!token) throw new Error('Akses Google Workspace belum diautentikasi. Silakan login dengan Google.');
 
-    const title = customTitle || `SIPOTENSI BP2RD HSU - Database Master PAD (${new Date().toLocaleDateString('id-ID')})`;
+    const title = customTitle || `SIPOTENSI Bapenda HSU - Database Master PAD (${new Date().toLocaleDateString('id-ID')})`;
 
     // Create spreadsheet with 4 master sheets
     const url = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -405,7 +405,7 @@ export const GoogleWorkspaceService = {
     const nowIso = new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'medium' });
 
     const summaryRows = [
-      ['SIPOTENSI BP2RD KABUPATEN HULU SUNGAI UTARA'],
+      ['SIPOTENSI BAPENDA KABUPATEN HULU SUNGAI UTARA'],
       ['REKAPITULASI SINKRONISASI DATABASE KE GOOGLE SPREADSHEET'],
       ['Waktu Sinkronisasi Terakhir', nowIso],
       [''],

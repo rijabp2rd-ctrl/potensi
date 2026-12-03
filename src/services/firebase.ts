@@ -197,7 +197,7 @@ export const firebaseLoginOfficerOrAdmin = async (
       appUser = {
         id: user.uid,
         email: user.email || 'petugas@bp2rd.go.id',
-        name: data.name || data.nama || user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas BP2RD HSU'),
+        name: data.name || data.nama || user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Bapenda HSU'),
         role: isSuperAdminEmail ? 'admin' : (data.role === 'admin' ? 'admin' : role),
         nip: data.nip || (role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004'),
         jabatan: data.jabatan || (role === 'admin' ? 'Kepala Bidang Pendataan, Penilaian & Penggalian Potensi Pajak' : 'Petugas Surveyor & Pendataan Lapangan'),
@@ -209,7 +209,7 @@ export const firebaseLoginOfficerOrAdmin = async (
       appUser = {
         id: user.uid,
         email: user.email || 'petugas@bp2rd.go.id',
-        name: user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan BP2RD HSU'),
+        name: user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU'),
         role,
         nip: role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004',
         jabatan: role === 'admin' ? 'Kepala Bidang Pendataan, Penilaian & Penggalian Potensi Pajak' : 'Petugas Surveyor & Pendataan Lapangan',
@@ -235,7 +235,7 @@ export const firebaseLoginOfficerOrAdmin = async (
     appUser = {
       id: user.uid,
       email: user.email || 'petugas@bp2rd.go.id',
-      name: user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan BP2RD HSU'),
+      name: user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU'),
       role,
       nip: role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004',
       jabatan: role === 'admin' ? 'Kepala Bidang Pendataan, Penilaian & Penggalian Potensi Pajak' : 'Petugas Surveyor & Pendataan Lapangan',
@@ -288,7 +288,7 @@ export const firebaseEmailPasswordLogin = async (
       appUser = {
         id: user.uid,
         email: user.email || email,
-        name: data.name || data.nama || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan BP2RD HSU'),
+        name: data.name || data.nama || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU'),
         role: isSuperAdminEmail ? 'admin' : (data.role === 'admin' ? 'admin' : role),
         nip: data.nip || (role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004'),
         jabatan: data.jabatan || (role === 'admin' ? 'Kepala Bidang Pendataan, Penilaian & Penggalian Potensi Pajak' : 'Petugas Surveyor & Pendataan Lapangan'),
@@ -299,7 +299,7 @@ export const firebaseEmailPasswordLogin = async (
       appUser = {
         id: user.uid,
         email: user.email || email,
-        name: role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan BP2RD HSU',
+        name: role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU',
         role,
         nip: role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004',
         jabatan: role === 'admin' ? 'Kepala Bidang Pendataan, Penilaian & Penggalian Potensi Pajak' : 'Petugas Surveyor & Pendataan Lapangan',
@@ -323,7 +323,7 @@ export const firebaseEmailPasswordLogin = async (
     appUser = {
       id: user.uid,
       email: user.email || email,
-      name: role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan BP2RD HSU',
+      name: role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU',
       role,
       nip: role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004',
       jabatan: role === 'admin' ? 'Kepala Bidang Pendataan, Penilaian & Penggalian Potensi Pajak' : 'Petugas Surveyor & Pendataan Lapangan',
@@ -383,7 +383,7 @@ export const subscribeToAuth = (onUserChanged: (user: AppUser | null) => void) =
             email: fbUser.email || '',
             role: (data.role === 'admin' || fbUser.email === 'rija.bp2rd@gmail.com') ? 'admin' : 'user',
             nip: data.nip || (data.role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004'),
-            jabatan: data.jabatan || (data.role === 'admin' ? 'Kepala Bidang Pendataan & Penilaian BP2RD HSU' : 'Petugas Surveyor Lapangan'),
+            jabatan: data.jabatan || (data.role === 'admin' ? 'Kepala Bidang Pendataan & Penilaian Bapenda HSU' : 'Petugas Surveyor Lapangan'),
             wilayahTugas: data.wilayahTugas || 'Kabupaten Hulu Sungai Utara',
             photoURL: fbUser.photoURL || undefined,
           };
@@ -576,8 +576,8 @@ export async function syncLibraryEntryToFirestore(entry: LibraryBerkasEntry): Pr
   const basePayload = sanitizeFirestorePayload({
     ...entry,
     id: cleanId,
-    title: (entry.title || 'Dokumen Regulasi / Berkas BP2RD HSU').slice(0, 200),
-    description: (entry.description || entry.title || 'Arsip Dokumen Digital BP2RD Kabupaten Hulu Sungai Utara').slice(0, 1000),
+    title: (entry.title || 'Dokumen Regulasi / Berkas Bapenda HSU').slice(0, 200),
+    description: (entry.description || entry.title || 'Arsip Dokumen Digital Bapenda Kabupaten Hulu Sungai Utara').slice(0, 1000),
     tanggalUpload: entry.tanggalUpload || timeMeta.tanggalUpload,
     jamUpload: entry.jamUpload || timeMeta.jamUpload,
     waktuPenginputan: entry.waktuPenginputan || timeMeta.waktuPenginputan,
