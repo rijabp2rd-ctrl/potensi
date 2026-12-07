@@ -7,7 +7,22 @@ import {
   GoogleAuthProvider, 
   onAuthStateChanged, 
   User, 
-  signOut 
+  signOut,
+  getMultiFactorResolver,
+  MultiFactorResolver,
+  MultiFactorInfo,
+  MultiFactorError,
+  TotpMultiFactorGenerator,
+  TotpSecret,
+  PhoneMultiFactorGenerator,
+  PhoneAuthProvider,
+  PhoneMultiFactorInfo,
+  RecaptchaVerifier,
+  multiFactor,
+  sendEmailVerification,
+  reload,
+  reauthenticateWithCredential,
+  EmailAuthProvider
 } from 'firebase/auth';
 import { 
   getFirestore, 
@@ -32,10 +47,113 @@ const firestoreDbId = (firebaseConfig as any).firestoreDatabaseId || 'ai-studio-
 export const db = getFirestore(app, firestoreDbId);
 export const auth = getAuth(app);
 
+// Official Application Domain
+export const OFFICIAL_APP_DOMAIN = 'sipotensihsu.web.id';
+export const OFFICIAL_APP_URL = 'https://sipotensihsu.web.id/';
+
+export function normalizeOfficerEmail(input: string): string {
+  const trimmed = String(input || '').trim().toLowerCase();
+  if (!trimmed) return '';
+  if (trimmed.includes('@')) return trimmed;
+  return `${trimmed}@${OFFICIAL_APP_DOMAIN}`;
+}
+
+export class MfaChallengeError extends Error {
+  readonly code = 'auth/multi-factor-auth-required';
+  readonly resolver: MultiFactorResolver;
+  readonly email: string;
+
+  constructor(resolver: MultiFactorResolver, email: string) {
+    super('Autentikasi Dua Faktor (MFA) diperlukan untuk menyelesaikan login.');
+    this.name = 'MfaChallengeError';
+    this.resolver = resolver;
+    this.email = email;
+  }
+}
+
+export function isTotpMfaHint(hint: MultiFactorInfo): boolean {
+  return hint.factorId === TotpMultiFactorGenerator.FACTOR_ID;
+}
+
+export function isPhoneMfaHint(hint: MultiFactorInfo): hint is PhoneMultiFactorInfo {
+  return hint.factorId === PhoneMultiFactorGenerator.FACTOR_ID;
+}
+
+function mapFirebaseAuthError(error: any): Error {
+  const code = error?.code || '';
+  const hostname = typeof window !== 'undefined' ? window.location.hostname : OFFICIAL_APP_DOMAIN;
+
+  if (code === 'auth/unauthorized-domain') {
+    return new Error(
+      `Domain "${hostname}" belum terdaftar di Firebase Authorized Domains. Tambahkan "${OFFICIAL_APP_DOMAIN}" di Firebase Console → Authentication → Settings → Authorized domains.`
+    );
+  }
+  if (code === 'auth/popup-blocked') {
+    return new Error(
+      `Pop-up login Google diblokir browser. Izinkan pop-up untuk ${OFFICIAL_APP_URL} lalu coba lagi.`
+    );
+  }
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return new Error('Jendela login Google ditutup sebelum proses autentikasi selesai.');
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return new Error(
+      'Metode login Email/Sandi atau faktor MFA belum diaktifkan di Firebase Console → Authentication → Sign-in method.'
+    );
+  }
+  if (code === 'auth/email-already-in-use') {
+    return new Error('Akun petugas sudah terdaftar dengan kata sandi berbeda. Silakan periksa kembali kata sandi Anda.');
+  }
+  if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/user-not-found') {
+    return new Error('Email/username atau kata sandi petugas tidak sesuai.');
+  }
+  if (code === 'auth/weak-password') {
+    return new Error('Kata sandi minimal harus terdiri dari 6 karakter.');
+  }
+  if (code === 'auth/invalid-email') {
+    return new Error(`Format email petugas tidak valid. Gunakan format nama@${OFFICIAL_APP_DOMAIN}.`);
+  }
+  if (code === 'auth/invalid-verification-code') {
+    return new Error('Kode verifikasi OTP (MFA) tidak valid. Periksa kembali 6 digit kode dari Authenticator atau SMS Anda.');
+  }
+  if (code === 'auth/missing-verification-code') {
+    return new Error('Masukkan 6 digit kode verifikasi OTP (MFA) terlebih dahulu.');
+  }
+  if (code === 'auth/code-expired' || code === 'auth/totp-challenge-timeout') {
+    return new Error('Kode verifikasi atau sesi MFA telah kedaluwarsa. Silakan muat ulang dan coba lagi.');
+  }
+  if (code === 'auth/too-many-requests') {
+    return new Error('Terlalu banyak percobaan login atau permintaan kode OTP. Tunggu beberapa saat lalu coba lagi.');
+  }
+  if (code === 'auth/unverified-email') {
+    return new Error('Email akun harus diverifikasi terlebih dahulu sebelum mengaktifkan Multi-Factor Authentication (MFA).');
+  }
+  if (code === 'auth/requires-recent-login') {
+    return new Error('Demi keamanan, silakan konfirmasi ulang kata sandi akun Anda sebelum mengubah pengaturan MFA.');
+  }
+  if (code === 'auth/maximum-second-factor-count-exceeded') {
+    return new Error('Jumlah faktor MFA terdaftar pada akun ini sudah mencapai batas maksimal Firebase.');
+  }
+  if (code === 'auth/second-factor-already-in-use') {
+    return new Error('Perangkat / faktor MFA tersebut sudah terdaftar pada akun ini.');
+  }
+  if (code === 'auth/captcha-check-failed' || code === 'auth/invalid-app-credential') {
+    return new Error('Verifikasi reCAPTCHA Firebase gagal. Pastikan domain telah terdaftar di Authorized Domains Firebase.');
+  }
+  if (code === 'auth/quota-exceeded') {
+    return new Error('Kuota SMS OTP Firebase untuk proyek ini sementara tercapai. Gunakan Authenticator (TOTP) atau coba lagi nanti.');
+  }
+  if (code === 'auth/user-disabled') {
+    return new Error('Akun ini dinonaktifkan oleh administrator Firebase.');
+  }
+  return error instanceof Error ? error : new Error(error?.message || 'Gagal autentikasi Firebase');
+}
+
 // Configure Google Auth Provider with Google Drive & Sheets scopes
 const provider = new GoogleAuthProvider();
 provider.addScope('https://www.googleapis.com/auth/spreadsheets');
 provider.addScope('https://www.googleapis.com/auth/drive.file');
+provider.setCustomParameters({ prompt: 'select_account' });
 
 // In-memory token cache (NEVER in localStorage)
 let cachedAccessToken: string | null = null;
@@ -138,21 +256,19 @@ export const initAuth = (
   });
 };
 
-// Sign in with Google (Popup) with Access Token
+// Sign in with Google (Popup) with optional Workspace Access Token
 export const googleSignIn = async (): Promise<{ user: User; accessToken: string } | null> => {
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Failed to get access token from Google Auth');
-    }
+    const token = credential?.accessToken || '';
 
-    cachedAccessToken = credential.accessToken;
-    return { user: result.user, accessToken: cachedAccessToken };
+    cachedAccessToken = token || null;
+    return { user: result.user, accessToken: token };
   } catch (error) {
     console.error('Google Sign In Error:', error);
-    throw error;
+    throw mapFirebaseAuthError(error);
   } finally {
     isSigningIn = false;
   }
@@ -182,8 +298,12 @@ export const firebaseLoginOfficerOrAdmin = async (
   const { user, accessToken } = result;
 
   // Determine user role
-  const isSuperAdminEmail = user.email === 'rija.bp2rd@gmail.com';
-  const role: 'admin' | 'user' = (isSuperAdminEmail || rolePreference === 'admin' || user.email?.toLowerCase().includes('admin'))
+  const normalizedGoogleEmail = (user.email || '').toLowerCase();
+  const isSuperAdminEmail =
+    normalizedGoogleEmail === 'rija.bp2rd@gmail.com' ||
+    normalizedGoogleEmail === `admin@${OFFICIAL_APP_DOMAIN}` ||
+    normalizedGoogleEmail === 'admin.bp2rd@sipotensi-hsu.go.id';
+  const role: 'admin' | 'user' = (isSuperAdminEmail || rolePreference === 'admin' || normalizedGoogleEmail.includes('admin'))
     ? 'admin' 
     : 'user';
 
@@ -196,7 +316,7 @@ export const firebaseLoginOfficerOrAdmin = async (
       const data = existingSnap.data();
       appUser = {
         id: user.uid,
-        email: user.email || 'petugas@bp2rd.go.id',
+        email: user.email || `petugas@${OFFICIAL_APP_DOMAIN}`,
         name: data.name || data.nama || user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Bapenda HSU'),
         role: isSuperAdminEmail ? 'admin' : (data.role === 'admin' ? 'admin' : role),
         nip: data.nip || (role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004'),
@@ -208,7 +328,7 @@ export const firebaseLoginOfficerOrAdmin = async (
     } else {
       appUser = {
         id: user.uid,
-        email: user.email || 'petugas@bp2rd.go.id',
+        email: user.email || `petugas@${OFFICIAL_APP_DOMAIN}`,
         name: user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU'),
         role,
         nip: role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004',
@@ -234,7 +354,7 @@ export const firebaseLoginOfficerOrAdmin = async (
     console.warn('Firestore user profile sync note:', err);
     appUser = {
       id: user.uid,
-      email: user.email || 'petugas@bp2rd.go.id',
+      email: user.email || `petugas@${OFFICIAL_APP_DOMAIN}`,
       name: user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU'),
       role,
       nip: role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004',
@@ -248,35 +368,22 @@ export const firebaseLoginOfficerOrAdmin = async (
 };
 
 /**
- * Login Petugas / Admin via Firebase Email & Password
+ * Sinkronisasi & bangun profil AppUser di Firestore dari objek Firebase Auth User
  */
-export const firebaseEmailPasswordLogin = async (
-  email: string,
-  password: string,
+export async function syncAndBuildAppUserProfile(
+  user: User,
+  fallbackEmail: string,
   rolePreference?: 'admin' | 'user'
-): Promise<{ user: User; appUser: AppUser }> => {
-  let user: User;
-  
-  try {
-    const cred = await signInWithEmailAndPassword(auth, email, password);
-    user = cred.user;
-  } catch (err: any) {
-    if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') {
-      try {
-        const createCred = await createUserWithEmailAndPassword(auth, email, password);
-        user = createCred.user;
-      } catch (createErr: any) {
-        throw new Error(createErr.message || 'Gagal membuat/masuk akun Firebase');
-      }
-    } else {
-      throw new Error(err.message || 'Gagal login via Firebase Email/Password');
-    }
-  }
-
-  const isSuperAdminEmail = user.email === 'rija.bp2rd@gmail.com';
-  const role: 'admin' | 'user' = (isSuperAdminEmail || rolePreference === 'admin' || user.email?.toLowerCase().includes('admin'))
-    ? 'admin' 
-    : 'user';
+): Promise<AppUser> {
+  const userEmailLower = (user.email || fallbackEmail).toLowerCase();
+  const isSuperAdminEmail =
+    userEmailLower === 'rija.bp2rd@gmail.com' ||
+    userEmailLower === `admin@${OFFICIAL_APP_DOMAIN}` ||
+    userEmailLower === 'admin.bp2rd@sipotensi-hsu.go.id';
+  const role: 'admin' | 'user' =
+    isSuperAdminEmail || rolePreference === 'admin' || userEmailLower.includes('admin')
+      ? 'admin'
+      : 'user';
 
   const userDocRef = doc(db, 'users', sanitizeFirestoreId(user.uid));
   let appUser: AppUser;
@@ -287,52 +394,304 @@ export const firebaseEmailPasswordLogin = async (
       const data = existingSnap.data();
       appUser = {
         id: user.uid,
-        email: user.email || email,
-        name: data.name || data.nama || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU'),
-        role: isSuperAdminEmail ? 'admin' : (data.role === 'admin' ? 'admin' : role),
+        email: user.email || fallbackEmail,
+        name: data.name || data.nama || user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU'),
+        role: isSuperAdminEmail ? 'admin' : data.role === 'admin' ? 'admin' : role,
         nip: data.nip || (role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004'),
         jabatan: data.jabatan || (role === 'admin' ? 'Kepala Bidang Pendataan, Penilaian & Penggalian Potensi Pajak' : 'Petugas Surveyor & Pendataan Lapangan'),
         wilayahTugas: data.wilayahTugas || (role === 'admin' ? 'Seluruh Wilayah Kab. HSU' : 'Kecamatan Amuntai Tengah & Sungai Pandan'),
+        photoURL: user.photoURL || undefined,
       };
-      await setDoc(userDocRef, sanitizeFirestorePayload({ ...appUser, lastLogin: new Date().toISOString() }), { merge: true });
+      await setDoc(
+        userDocRef,
+        sanitizeFirestorePayload({ ...appUser, lastLogin: new Date().toISOString() }),
+        { merge: true }
+      );
     } else {
       appUser = {
         id: user.uid,
-        email: user.email || email,
-        name: role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU',
+        email: user.email || fallbackEmail,
+        name: user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU'),
         role,
         nip: role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004',
         jabatan: role === 'admin' ? 'Kepala Bidang Pendataan, Penilaian & Penggalian Potensi Pajak' : 'Petugas Surveyor & Pendataan Lapangan',
         wilayahTugas: role === 'admin' ? 'Seluruh Wilayah Kab. HSU' : 'Kecamatan Amuntai Tengah & Sungai Pandan',
+        photoURL: user.photoURL || undefined,
       };
-      await setDoc(userDocRef, sanitizeFirestorePayload({
-        id: user.uid,
-        uid: user.uid,
-        email: appUser.email,
-        name: appUser.name,
-        nama: appUser.name,
-        role: appUser.role,
-        nip: appUser.nip,
-        jabatan: appUser.jabatan,
-        wilayahTugas: appUser.wilayahTugas,
-        lastLogin: new Date().toISOString(),
-      }));
+      await setDoc(
+        userDocRef,
+        sanitizeFirestorePayload({
+          id: user.uid,
+          uid: user.uid,
+          email: appUser.email,
+          name: appUser.name,
+          nama: appUser.name,
+          role: appUser.role,
+          nip: appUser.nip,
+          jabatan: appUser.jabatan,
+          wilayahTugas: appUser.wilayahTugas,
+          photoURL: user.photoURL || '',
+          lastLogin: new Date().toISOString(),
+        })
+      );
     }
   } catch (err) {
     console.warn('Firestore user profile sync note:', err);
     appUser = {
       id: user.uid,
-      email: user.email || email,
-      name: role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU',
+      email: user.email || fallbackEmail,
+      name: user.displayName || (role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan Bapenda HSU'),
       role,
       nip: role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004',
       jabatan: role === 'admin' ? 'Kepala Bidang Pendataan, Penilaian & Penggalian Potensi Pajak' : 'Petugas Surveyor & Pendataan Lapangan',
       wilayahTugas: role === 'admin' ? 'Seluruh Wilayah Kab. HSU' : 'Kecamatan Amuntai Tengah & Sungai Pandan',
+      photoURL: user.photoURL || undefined,
     };
   }
 
+  return appUser;
+}
+
+/**
+ * Login Petugas / Admin via Firebase Email & Password (mendukung MFA TOTP & SMS)
+ */
+export const firebaseEmailPasswordLogin = async (
+  email: string,
+  password: string,
+  rolePreference?: 'admin' | 'user'
+): Promise<{ user: User; appUser: AppUser }> => {
+  const normalizedEmail = normalizeOfficerEmail(email);
+  let user: User;
+
+  try {
+    isSigningIn = true;
+    const cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+    user = cred.user;
+  } catch (err: any) {
+    if (err?.code === 'auth/multi-factor-auth-required') {
+      const resolver = getMultiFactorResolver(auth, err as MultiFactorError);
+      throw new MfaChallengeError(resolver, normalizedEmail);
+    }
+    if (err?.code === 'auth/user-not-found' || err?.code === 'auth/invalid-credential' || err?.code === 'auth/wrong-password') {
+      try {
+        const createCred = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
+        user = createCred.user;
+      } catch (createErr: any) {
+        throw mapFirebaseAuthError(createErr);
+      }
+    } else {
+      throw mapFirebaseAuthError(err);
+    }
+  } finally {
+    isSigningIn = false;
+  }
+
+  const appUser = await syncAndBuildAppUserProfile(user, normalizedEmail, rolePreference);
   return { user, appUser };
 };
+
+/**
+ * Kirim kode OTP SMS untuk tantangan MFA saat login
+ */
+export async function sendPhoneMfaVerificationCode(
+  resolver: MultiFactorResolver,
+  hint: PhoneMultiFactorInfo,
+  recaptchaContainer: HTMLElement | string
+): Promise<{ verificationId: string; recaptchaVerifier: RecaptchaVerifier }> {
+  const recaptchaVerifier = new RecaptchaVerifier(auth, recaptchaContainer, {
+    size: 'invisible',
+  });
+  try {
+    const phoneAuthProvider = new PhoneAuthProvider(auth);
+    const verificationId = await phoneAuthProvider.verifyPhoneNumber(
+      {
+        multiFactorHint: hint,
+        session: resolver.session,
+      },
+      recaptchaVerifier
+    );
+    return { verificationId, recaptchaVerifier };
+  } catch (err: any) {
+    try {
+      recaptchaVerifier.clear();
+    } catch {
+      // Ignore cleanup error
+    }
+    throw mapFirebaseAuthError(err);
+  }
+}
+
+/**
+ * Selesaikan login MFA menggunakan kode 6-digit TOTP Authenticator App
+ */
+export async function completeTotpMfaSignIn(
+  resolver: MultiFactorResolver,
+  enrollmentUid: string,
+  otpCode: string,
+  fallbackEmail: string,
+  rolePreference?: 'admin' | 'user'
+): Promise<{ user: User; appUser: AppUser }> {
+  const cleanedCode = String(otpCode || '').replace(/\s+/g, '').trim();
+  if (!cleanedCode) {
+    throw new Error('Masukkan 6 digit kode OTP dari aplikasi Authenticator Anda.');
+  }
+  try {
+    isSigningIn = true;
+    const assertion = TotpMultiFactorGenerator.assertionForSignIn(enrollmentUid, cleanedCode);
+    const userCredential = await resolver.resolveSignIn(assertion);
+    const appUser = await syncAndBuildAppUserProfile(userCredential.user, fallbackEmail, rolePreference);
+    return { user: userCredential.user, appUser };
+  } catch (err: any) {
+    throw mapFirebaseAuthError(err);
+  } finally {
+    isSigningIn = false;
+  }
+}
+
+/**
+ * Selesaikan login MFA menggunakan kode OTP SMS
+ */
+export async function completePhoneMfaSignIn(
+  resolver: MultiFactorResolver,
+  verificationId: string,
+  smsCode: string,
+  fallbackEmail: string,
+  rolePreference?: 'admin' | 'user'
+): Promise<{ user: User; appUser: AppUser }> {
+  const cleanedCode = String(smsCode || '').replace(/\s+/g, '').trim();
+  if (!cleanedCode) {
+    throw new Error('Masukkan 6 digit kode OTP yang dikirim ke nomor HP Anda.');
+  }
+  try {
+    isSigningIn = true;
+    const cred = PhoneAuthProvider.credential(verificationId, cleanedCode);
+    const assertion = PhoneMultiFactorGenerator.assertion(cred);
+    const userCredential = await resolver.resolveSignIn(assertion);
+    const appUser = await syncAndBuildAppUserProfile(userCredential.user, fallbackEmail, rolePreference);
+    return { user: userCredential.user, appUser };
+  } catch (err: any) {
+    throw mapFirebaseAuthError(err);
+  } finally {
+    isSigningIn = false;
+  }
+}
+
+export interface FirebaseMfaAccountStatus {
+  hasFirebaseUser: boolean;
+  email: string | null;
+  emailVerified: boolean;
+  enrolledFactors: MultiFactorInfo[];
+}
+
+export function getFirebaseMfaAccountStatus(): FirebaseMfaAccountStatus {
+  const user = auth.currentUser;
+  if (!user) {
+    return {
+      hasFirebaseUser: false,
+      email: null,
+      emailVerified: false,
+      enrolledFactors: [],
+    };
+  }
+  return {
+    hasFirebaseUser: true,
+    email: user.email,
+    emailVerified: user.emailVerified,
+    enrolledFactors: [...multiFactor(user).enrolledFactors],
+  };
+}
+
+export async function reloadCurrentFirebaseUser(): Promise<FirebaseMfaAccountStatus> {
+  const user = auth.currentUser;
+  if (!user) {
+    return getFirebaseMfaAccountStatus();
+  }
+  await reload(user);
+  return getFirebaseMfaAccountStatus();
+}
+
+export async function sendVerificationEmailToCurrentUser(): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Belum ada sesi Firebase Auth aktif.');
+  }
+  try {
+    await sendEmailVerification(user);
+  } catch (err: any) {
+    throw mapFirebaseAuthError(err);
+  }
+}
+
+export async function reauthenticateCurrentUserWithPassword(password: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.email) {
+    throw new Error('Sesi Firebase Auth Email/Sandi tidak ditemukan.');
+  }
+  try {
+    const credential = EmailAuthProvider.credential(user.email, password);
+    await reauthenticateWithCredential(user, credential);
+  } catch (err: any) {
+    throw mapFirebaseAuthError(err);
+  }
+}
+
+export async function startTotpMfaEnrollment(accountLabel?: string): Promise<{
+  secret: TotpSecret;
+  qrUri: string;
+  secretKey: string;
+}> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Silakan login menggunakan akun Firebase terlebih dahulu.');
+  }
+  try {
+    const mfaUser = multiFactor(user);
+    const session = await mfaUser.getSession();
+    const secret = await TotpMultiFactorGenerator.generateSecret(session);
+    const qrUri = secret.generateQrCodeUrl(
+      accountLabel || user.email || OFFICIAL_APP_DOMAIN,
+      'SIPOTENSI Bapenda HSU'
+    );
+    return { secret, qrUri, secretKey: secret.secretKey };
+  } catch (err: any) {
+    throw mapFirebaseAuthError(err);
+  }
+}
+
+export async function finishTotpMfaEnrollment(
+  secret: TotpSecret,
+  otpCode: string,
+  displayName = 'Authenticator Bapenda HSU'
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Silakan login menggunakan akun Firebase terlebih dahulu.');
+  }
+  const cleanedCode = String(otpCode || '').replace(/\s+/g, '').trim();
+  if (!cleanedCode) {
+    throw new Error('Masukkan 6 digit kode dari aplikasi Authenticator untuk menyelesaikan aktivasi.');
+  }
+  try {
+    const assertion = TotpMultiFactorGenerator.assertionForEnrollment(secret, cleanedCode);
+    await multiFactor(user).enroll(assertion, displayName.trim() || 'Authenticator Bapenda HSU');
+  } catch (err: any) {
+    throw mapFirebaseAuthError(err);
+  }
+}
+
+export async function unenrollFirebaseMfaFactor(factorUid: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Silakan login menggunakan akun Firebase terlebih dahulu.');
+  }
+  try {
+    await multiFactor(user).unenroll(factorUid);
+  } catch (err: any) {
+    throw mapFirebaseAuthError(err);
+  }
+}
+
+export type { MultiFactorResolver, MultiFactorInfo, PhoneMultiFactorInfo, TotpSecret, RecaptchaVerifier };
 
 /**
  * 1-Click Quick Login ke Firebase Auth untuk Admin & User
@@ -341,7 +700,7 @@ export const firebaseEmailPasswordLogin = async (
 export const quickLoginFirebaseAccount = async (
   role: 'admin' | 'user'
 ): Promise<{ appUser: AppUser; isFirebaseLive: boolean }> => {
-  const targetEmail = role === 'admin' ? 'admin.bp2rd@sipotensi-hsu.go.id' : 'petugas.hsu@sipotensi-hsu.go.id';
+  const targetEmail = role === 'admin' ? `admin@${OFFICIAL_APP_DOMAIN}` : `petugas@${OFFICIAL_APP_DOMAIN}`;
   const defaultPassword = 'Bp2rdHSU2026!Secure';
   
   try {
@@ -360,7 +719,7 @@ export const quickLoginFirebaseAccount = async (
     } : {
       id: `user-${Date.now()}`,
       name: 'Ahmad Faisal, S.AP',
-      email: 'petugas.hsu@bp2rd-hsu.go.id',
+      email: `petugas@${OFFICIAL_APP_DOMAIN}`,
       role: 'user',
       nip: '19920814 201902 1 004',
       jabatan: 'Petugas Surveyor & Pendataan Objek Pajak Lapangan',
@@ -377,13 +736,19 @@ export const subscribeToAuth = (onUserChanged: (user: AppUser | null) => void) =
         const userDoc = await getDoc(doc(db, 'users', sanitizeFirestoreId(fbUser.uid)));
         if (userDoc.exists()) {
           const data = userDoc.data();
+          const fbEmailLower = (fbUser.email || '').toLowerCase();
+          const isAdminAccount =
+            data.role === 'admin' ||
+            fbEmailLower === 'rija.bp2rd@gmail.com' ||
+            fbEmailLower === `admin@${OFFICIAL_APP_DOMAIN}` ||
+            fbEmailLower === 'admin.bp2rd@sipotensi-hsu.go.id';
           const appUser: AppUser = {
             id: fbUser.uid,
-            name: data.name || data.nama || fbUser.displayName || (data.role === 'admin' ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan'),
+            name: data.name || data.nama || fbUser.displayName || (isAdminAccount ? 'Rija, S.STP, M.IP' : 'Petugas Lapangan'),
             email: fbUser.email || '',
-            role: (data.role === 'admin' || fbUser.email === 'rija.bp2rd@gmail.com') ? 'admin' : 'user',
-            nip: data.nip || (data.role === 'admin' ? '19880512 201001 1 003' : '19920814 201902 1 004'),
-            jabatan: data.jabatan || (data.role === 'admin' ? 'Kepala Bidang Pendataan & Penilaian Bapenda HSU' : 'Petugas Surveyor Lapangan'),
+            role: isAdminAccount ? 'admin' : 'user',
+            nip: data.nip || (isAdminAccount ? '19880512 201001 1 003' : '19920814 201902 1 004'),
+            jabatan: data.jabatan || (isAdminAccount ? 'Kepala Bidang Pendataan & Penilaian Bapenda HSU' : 'Petugas Surveyor Lapangan'),
             wilayahTugas: data.wilayahTugas || 'Kabupaten Hulu Sungai Utara',
             photoURL: fbUser.photoURL || undefined,
           };

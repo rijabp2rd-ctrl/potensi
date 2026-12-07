@@ -7,9 +7,8 @@ import {
   FolderArchive, 
   BarChart3, 
   PieChart,
-  LogIn, 
   LogOut, 
-  ShieldCheck, 
+  ShieldCheck,  
   User as UserIcon,
   Navigation2,
   Coins,
@@ -22,7 +21,8 @@ interface NavbarProps {
   activeTab: string;
   onSelectTab: (tab: string) => void;
   currentUser: AppUser | null;
-  onOpenLogin: () => void;
+  onOpenLogin?: () => void;
+  onOpenAdminLogin?: () => void;
   onLogout: () => void;
   potensiCount: number;
   pbbCount: number;
@@ -36,7 +36,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   onSelectTab,
   currentUser,
-  onOpenLogin,
+  onOpenAdminLogin,
   onLogout,
   potensiCount,
   pbbCount,
@@ -45,14 +45,40 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenSpreadsheetModal,
   isSpreadsheetConnected = false,
 }) => {
+  const logoClickCountRef = React.useRef(0);
+  const logoClickTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (logoClickTimerRef.current) {
+        clearTimeout(logoClickTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleLogoClick = () => {
+    onSelectTab('beranda');
+    if (!currentUser && onOpenAdminLogin) {
+      logoClickCountRef.current += 1;
+      if (logoClickTimerRef.current) clearTimeout(logoClickTimerRef.current);
+      if (logoClickCountRef.current >= 3) {
+        logoClickCountRef.current = 0;
+        onOpenAdminLogin();
+        return;
+      }
+      logoClickTimerRef.current = setTimeout(() => {
+        logoClickCountRef.current = 0;
+      }, 1500);
+    }
+  };
   return (
     <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           
-          {/* Logo Brand Pemkab HSU & BP2RD */}
+          {/* Logo Brand Pemkab HSU & Bapenda (Klik 3x untuk akses tersembunyi Admin) */}
           <div 
-            onClick={() => onSelectTab('beranda')}
+            onClick={handleLogoClick}
             className="flex items-center gap-3.5 cursor-pointer group select-none"
           >
             <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-amber-500 p-0.5 shadow-lg shadow-emerald-950/40 group-hover:scale-105 transition-transform duration-300">
@@ -226,9 +252,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </nav>
 
-          {/* User Auth Section */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            {currentUser ? (
+          {/* User Auth Section (Hanya tampil saat sudah login; tombol Login publik dihilangkan) */}
+          {currentUser && (
+            <div className="flex items-center gap-2.5 shrink-0">
               <div className="flex items-center gap-3 bg-slate-800/80 pl-3 pr-2 py-1.5 rounded-2xl border border-slate-700/80">
                 <div className="flex flex-col text-right">
                   <div className="flex items-center gap-1.5 justify-end">
@@ -255,16 +281,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
-            ) : (
-              <button
-                onClick={onOpenLogin}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-900/30 hover:shadow-emerald-900/50 transition-all duration-200 cursor-pointer active:scale-95"
-              >
-                <LogIn className="w-4 h-4" />
-                <span>Login Petugas / Admin</span>
-              </button>
-            )}
-          </div>
+            </div>
+          )}
 
         </div>
 

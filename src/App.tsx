@@ -70,7 +70,13 @@ export function App() {
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isAdminLoginMode, setIsAdminLoginMode] = useState(false);
   const [isSpreadsheetModalOpen, setIsSpreadsheetModalOpen] = useState(false);
+
+  const openLoginModal = (adminMode = false) => {
+    setIsAdminLoginMode(adminMode);
+    setIsLoginModalOpen(true);
+  };
   const [spreadsheetConfig, setSpreadsheetConfig] = useState<ConnectedSpreadsheetConfig | null>(null);
   const [securitySettings, setSecuritySettings] = useState<AppSecuritySettings>(() =>
     loadLocalSecuritySettings()
@@ -179,6 +185,20 @@ export function App() {
       unsubscribeAuth();
     };
   }, []);
+
+  // Shortcut rahasia keyboard (Ctrl + Shift + A) khusus untuk membuka Login Admin
+  useEffect(() => {
+    const handleSecretKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
+        e.preventDefault();
+        if (!currentUser) {
+          openLoginModal(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleSecretKeyDown);
+    return () => window.removeEventListener('keydown', handleSecretKeyDown);
+  }, [currentUser]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -713,7 +733,8 @@ export function App() {
           setActiveTab(tab);
         }}
         currentUser={currentUser}
-        onOpenLogin={() => setIsLoginModalOpen(true)}
+        onOpenLogin={() => openLoginModal(false)}
+        onOpenAdminLogin={() => openLoginModal(true)}
         onLogout={handleLogout}
         potensiCount={potensiList.length}
         pbbCount={pbbList.length}
@@ -741,7 +762,7 @@ export function App() {
             }}
             onOpenLibraryCategory={handleOpenLibraryWithCategory}
             currentUser={currentUser}
-            onOpenLogin={() => setIsLoginModalOpen(true)}
+            onOpenLogin={() => openLoginModal(false)}
             stats={{
               totalPotensiRupiah,
               totalPotensiCount: potensiList.length,
@@ -800,7 +821,7 @@ export function App() {
             currentUser={currentUser}
             initialCategory={libraryCategoryFilter}
             onBackToHome={() => setActiveTab('beranda')}
-            onOpenLogin={() => setIsLoginModalOpen(true)}
+            onOpenLogin={() => openLoginModal(false)}
             onOpenInputLibrary={currentUser?.role === 'admin' ? () => setActiveTab('input-library') : undefined}
             onDeleteEntry={handleDeleteLibrary}
           />
@@ -855,11 +876,11 @@ export function App() {
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button
-                  onClick={() => setIsLoginModalOpen(true)}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg transition-all"
+                  onClick={() => openLoginModal(false)}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg transition-all cursor-pointer"
                 >
                   <LogIn className="w-4 h-4" />
-                  <span>Login Admin / User Sekarang</span>
+                  <span>Login Sekarang</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('beranda')}
@@ -896,11 +917,11 @@ export function App() {
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button
-                  onClick={() => setIsLoginModalOpen(true)}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg transition-all"
+                  onClick={() => openLoginModal(false)}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg transition-all cursor-pointer"
                 >
                   <LogIn className="w-4 h-4" />
-                  <span>Login Admin / User Sekarang</span>
+                  <span>Login Sekarang</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('beranda')}
@@ -941,7 +962,7 @@ export function App() {
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button
-                  onClick={() => setIsLoginModalOpen(true)}
+                  onClick={() => openLoginModal(true)}
                   className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold text-xs shadow-lg transition-all cursor-pointer"
                 >
                   <LogIn className="w-4 h-4" />
@@ -970,8 +991,19 @@ export function App() {
             <span>&bull;</span>
             <span>Amuntai - Kalimantan Selatan</span>
           </div>
-          <div>
-            <span>Sistem Informasi Potensi Fiskal &bull; GPS Geospasial Presisi HSU 2026</span>
+          <div className="flex items-center gap-1">
+            <span>Sistem Informasi Potensi Fiskal &bull; GPS Geospasial Presisi HSU</span>
+            <button
+              type="button"
+              onClick={() => {
+                if (!currentUser) openLoginModal(true);
+              }}
+              tabIndex={-1}
+              aria-label="Akses Internal"
+              className="text-slate-500 select-none cursor-default focus:outline-none"
+            >
+              2026
+            </button>
           </div>
         </div>
       </footer>
@@ -979,7 +1011,11 @@ export function App() {
       {/* Login Modal Connected to Firebase */}
       <LoginModal
         isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
+        initialAdminMode={isAdminLoginMode}
+        onClose={() => {
+          setIsLoginModalOpen(false);
+          setIsAdminLoginMode(false);
+        }}
         onLogin={handleLogin}
       />
 

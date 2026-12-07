@@ -124,27 +124,11 @@ const PRESET_SATUAN_TARIF = [
 
 export const RetribusiDaerahForm: React.FC<RetribusiDaerahFormProps> = ({
   currentUser,
-  retribusiList = [],
   onSave,
   onCancel,
   onNavigateToTab,
-  initialSubTab = 'form',
-  onUpdateRetribusiStatus,
   onDeleteRetribusi
 }) => {
-  const isAdmin = currentUser !== null && currentUser.role === 'admin';
-  const isInternalUser = currentUser !== null && (currentUser.role === 'admin' || currentUser.role === 'user');
-  const [activeSubTab, setActiveSubTab] = useState<'form' | 'riwayat'>(isAdmin && initialSubTab === 'riwayat' ? 'riwayat' : 'form');
-  const [searchKeyword, setSearchKeyword] = useState('');
-  const [golonganFilter, setGolonganFilter] = useState<string>('all');
-
-  React.useEffect(() => {
-    if (!isAdmin) {
-      setActiveSubTab('form');
-    } else if (initialSubTab) {
-      setActiveSubTab(initialSubTab);
-    }
-  }, [initialSubTab, isAdmin]);
 
   const [justSavedItem, setJustSavedItem] = useState<RetribusiDaerahEntry | null>(null);
 
@@ -210,8 +194,7 @@ export const RetribusiDaerahForm: React.FC<RetribusiDaerahFormProps> = ({
   // Form validation error
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Modal detail & hapus in riwayat
-  const [viewDetailTarget, setViewDetailTarget] = useState<RetribusiDaerahEntry | null>(null);
+  // Modal konfirmasi hapus
   const [deleteTarget, setDeleteTarget] = useState<RetribusiDaerahEntry | null>(null);
 
   const handleKecamatanChange = (newKec: string) => {
@@ -367,9 +350,7 @@ export const RetribusiDaerahForm: React.FC<RetribusiDaerahFormProps> = ({
     if (saved === false) return;
 
     setJustSavedItem(newEntry);
-    if (isAdmin) {
-      setActiveSubTab('riwayat');
-    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -399,37 +380,6 @@ export const RetribusiDaerahForm: React.FC<RetribusiDaerahFormProps> = ({
             </p>
           </div>
         </div>
-
-        {/* View Mode Switcher: Daftar Retribusi Terinput HANYA Tampil pada Admin */}
-        {isAdmin && (
-          <div className="flex items-center gap-2 bg-slate-900 p-1.5 rounded-2xl border border-slate-800">
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('form')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeSubTab === 'form'
-                  ? 'bg-amber-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Formulir Baru
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('riwayat')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeSubTab === 'riwayat'
-                  ? 'bg-amber-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <span>Daftar Retribusi Terinput</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-950 font-mono text-amber-400">
-                {retribusiList.length}
-              </span>
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Success Notification Banner after saving */}
@@ -496,9 +446,8 @@ export const RetribusiDaerahForm: React.FC<RetribusiDaerahFormProps> = ({
         </div>
       )}
 
-      {/* VIEW 1: FORMULIR INPUT */}
-      {activeSubTab === 'form' && (
-        <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+      {/* FORMULIR INPUT */}
+      <form onSubmit={handleSubmit} className="mt-6 space-y-6">
           {formError && (
             <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between animate-in fade-in">
               <div className="flex items-center gap-2.5">
@@ -1097,337 +1046,7 @@ export const RetribusiDaerahForm: React.FC<RetribusiDaerahFormProps> = ({
             </button>
           </div>
 
-        </form>
-      )}
-
-      {/* VIEW 2: DAFTAR RETRIBUSI TERINPUT (HANYA BISA TAMPIL PADA ADMIN) */}
-      {isAdmin && activeSubTab === 'riwayat' && (
-        <div className="mt-8 bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <Coins className="w-5 h-5 text-amber-400" />
-              <div>
-                <h3 className="text-base font-extrabold text-white">
-                  Daftar Potensi Retribusi Daerah Terinput ({retribusiList.length})
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Data otomatis tersinkronisasi ke Manajemen Laporan dan Dashboard Analitik PAD HSU.
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  resetForm();
-                  setActiveSubTab('form');
-                }}
-                className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors cursor-pointer"
-              >
-                + Formulir Retribusi Baru
-              </button>
-            </div>
-          </div>
-
-          {/* Search & Filter Toolbar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-            <div className="relative w-full sm:w-72">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400" />
-              <input
-                type="text"
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                placeholder="Cari objek, sub rekening, kecamatan..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <select
-                value={golonganFilter}
-                onChange={(e) => setGolonganFilter(e.target.value)}
-                className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 cursor-pointer"
-              >
-                <option value="all">Semua Golongan Retribusi</option>
-                <option value="Retribusi Jasa Umum">Retribusi Jasa Umum</option>
-                <option value="Retribusi Jasa Usaha">Retribusi Jasa Usaha</option>
-                <option value="Retribusi Perizinan Tertentu">Retribusi Perizinan Tertentu</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs min-w-[950px]">
-              <thead className="bg-slate-950/80 text-slate-400 font-bold uppercase tracking-wider border-b border-slate-800">
-                <tr>
-                  <th className="py-3 px-3">No. Register</th>
-                  <th className="py-3 px-3">Sub Objek Retribusi</th>
-                  <th className="py-3 px-3">Golongan &amp; Sub Rekening</th>
-                  <th className="py-3 px-3">Kecamatan / Lokasi</th>
-                  <th className="py-3 px-3 text-right">Potensi Bulanan</th>
-                  <th className="py-3 px-3 text-right">Potensi Tahunan</th>
-                  <th className="py-3 px-3 text-center">Status Verifikasi</th>
-                  <th className="py-3 px-3 text-center">Foto</th>
-                  <th className="py-3 px-3 text-center">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                {retribusiList
-                  .filter(r => {
-                    const matchSearch = !searchKeyword || 
-                      r.subObjekRetribusi.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-                      r.subRekening.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-                      r.kecamatan.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-                      r.nomorRegister.toLowerCase().includes(searchKeyword.toLowerCase());
-                    const matchGol = golonganFilter === 'all' || r.golonganRetribusi === golonganFilter;
-                    return matchSearch && matchGol;
-                  })
-                  .map((r) => {
-                    const isNewlyAdded = justSavedItem?.id === r.id;
-                    return (
-                      <tr 
-                        key={r.id} 
-                        className={`transition-colors ${
-                          isNewlyAdded 
-                            ? 'bg-amber-950/40 ring-1 ring-amber-500/50' 
-                            : 'hover:bg-slate-800/40'
-                        }`}
-                      >
-                        <td className="py-3 px-3 font-mono font-bold text-amber-400 whitespace-nowrap">
-                          {r.nomorRegister}
-                        </td>
-                        <td className="py-3 px-3 font-bold text-white whitespace-nowrap">
-                          <div>
-                            <span>{r.subObjekRetribusi}</span>
-                            {r.namaPengelola && (
-                              <span className="block text-[10px] text-slate-400 font-normal">
-                                Pengelola: {r.namaPengelola}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3 px-3">
-                          <span className="text-[10px] font-bold uppercase tracking-wider block text-amber-300">
-                            {r.golonganRetribusi}
-                          </span>
-                          <span className="text-slate-200 block text-xs">
-                            {r.subRekening}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 whitespace-nowrap">
-                          <span className="block text-slate-200">{r.kecamatan}</span>
-                          <span className="text-[10px] text-slate-400 block">{r.kelurahanDesa}</span>
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-bold text-amber-400 whitespace-nowrap">
-                          {formatRupiah(r.potensiPerbulan)}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-bold text-emerald-400 whitespace-nowrap">
-                          {formatRupiah(r.potensiPertahun)}
-                        </td>
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            r.statusVerifikasi === 'Setuju'
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                              : r.statusVerifikasi === 'Verifikasi'
-                              ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                          }`}>
-                            {r.statusVerifikasi}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
-                          {r.fotoObjekRetribusiUrl ? (
-                            <span className="px-2 py-0.5 rounded text-[10px] bg-slate-800 text-teal-300 border border-teal-500/30">
-                              Ada Foto
-                            </span>
-                          ) : (
-                            <span className="text-slate-500 text-[10px]">-</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setViewDetailTarget(r)}
-                              className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[10px] font-bold border border-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
-                            >
-                              <FileText className="w-3 h-3" />
-                              <span>Lihat</span>
-                            </button>
-                            {onDeleteRetribusi && (
-                              <button
-                                type="button"
-                                onClick={() => setDeleteTarget(r)}
-                                className="px-2 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/20 transition-colors cursor-pointer flex items-center gap-1"
-                                title="Hapus Data Retribusi"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                                <span>Hapus</span>
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Detail Retribusi di Form */}
-      {viewDetailTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md overflow-y-auto animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                  <Coins className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-white">
-                    {viewDetailTarget.subObjekRetribusi}
-                  </h3>
-                  <p className="text-xs text-amber-400 font-mono">
-                    {viewDetailTarget.nomorRegister} &bull; {viewDetailTarget.golonganRetribusi}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setViewDetailTarget(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-                  Identitas &amp; Rekening
-                </span>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Sub Rekening:</span>
-                  <strong className="text-amber-200">{viewDetailTarget.subRekening}</strong>
-                </div>
-                {viewDetailTarget.namaPengelola && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Pengelola / PIC:</span>
-                    <span className="text-white">{viewDetailTarget.namaPengelola}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Petugas:</span>
-                  <span className="text-slate-300">{viewDetailTarget.petugasPendata}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Tanggal:</span>
-                  <span className="text-slate-300 font-mono">{viewDetailTarget.tanggalPendataan}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Status:</span>
-                  <span className="font-bold text-emerald-400">{viewDetailTarget.statusVerifikasi}</span>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-                  Tarif &amp; Potensi Retribusi
-                </span>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Tarif Satuan:</span>
-                  <span className="font-mono text-white font-bold">{formatRupiah(viewDetailTarget.tarifSatuan)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Satuan &amp; Volume:</span>
-                  <span className="text-slate-300">{viewDetailTarget.jumlahSatuan || 1} ({viewDetailTarget.satuanTarif})</span>
-                </div>
-                <div className="flex justify-between pt-1 border-t border-slate-800">
-                  <span className="text-slate-400">Potensi / Bulan:</span>
-                  <span className="font-mono text-amber-300 font-bold">{formatRupiah(viewDetailTarget.potensiPerbulan)}</span>
-                </div>
-                <div className="flex justify-between pt-1 border-t border-slate-800">
-                  <span className="text-slate-300 font-bold">Potensi / Tahun:</span>
-                  <span className="font-mono text-emerald-400 font-bold text-sm">{formatRupiah(viewDetailTarget.potensiPertahun)}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs space-y-2">
-              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-                Lokasi Geospasial Kabupaten HSU
-              </span>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Kecamatan &amp; Desa:</span>
-                <span className="text-white font-medium">{viewDetailTarget.kecamatan}, {viewDetailTarget.kelurahanDesa}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Koordinat GPS:</span>
-                <span className="font-mono text-emerald-400 font-bold">
-                  {viewDetailTarget.latitude.toFixed(6)}, {viewDetailTarget.longitude.toFixed(6)}
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-400 pt-1">
-                <span className="text-slate-500 block">Alamat Lengkap:</span>
-                <span className="text-slate-300">{viewDetailTarget.alamatLengkap}</span>
-              </div>
-            </div>
-
-            {viewDetailTarget.keterangan && (
-              <div className="mt-4 p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block mb-1">
-                  Keterangan:
-                </span>
-                <p className="text-slate-300 italic">
-                  &quot;{viewDetailTarget.keterangan}&quot;
-                </p>
-              </div>
-            )}
-
-            {viewDetailTarget.fotoObjekRetribusiUrl && (
-              <div className="mt-4 p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block mb-2">
-                  Foto Objek Retribusi:
-                </span>
-                <div className="relative rounded-xl overflow-hidden border border-slate-800 bg-slate-900 max-h-56 flex items-center justify-center p-2">
-                  <img
-                    src={viewDetailTarget.fotoObjekRetribusiUrl}
-                    alt={viewDetailTarget.subObjekRetribusi}
-                    className="max-h-52 rounded-lg object-contain"
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
-              {onDeleteRetribusi ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = viewDetailTarget;
-                    setViewDetailTarget(null);
-                    setDeleteTarget(target);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/30 font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Hapus Data Retribusi</span>
-                </button>
-              ) : <div />}
-              <button
-                type="button"
-                onClick={() => setViewDetailTarget(null)}
-                className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors cursor-pointer"
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      </form>
 
       {/* Modal Konfirmasi Hapus di Form */}
       {deleteTarget && (
@@ -1456,9 +1075,6 @@ export const RetribusiDaerahForm: React.FC<RetribusiDaerahFormProps> = ({
                   const targetId = deleteTarget.id;
                   if (justSavedItem?.id === targetId) {
                     setJustSavedItem(null);
-                  }
-                  if (viewDetailTarget?.id === targetId) {
-                    setViewDetailTarget(null);
                   }
                   if (onDeleteRetribusi) {
                     onDeleteRetribusi(targetId);

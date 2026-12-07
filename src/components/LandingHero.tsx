@@ -37,7 +37,7 @@ interface LandingHeroProps {
   onSelectTab: (tab: string) => void;
   onOpenLibraryCategory?: (category: 'all' | LibraryCategory) => void;
   currentUser: AppUser | null;
-  onOpenLogin: () => void;
+  onOpenLogin?: () => void;
   stats: {
     totalPotensiRupiah: number;
     totalPotensiCount: number;
@@ -52,7 +52,6 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   onSelectTab,
   onOpenLibraryCategory,
   currentUser,
-  onOpenLogin,
   stats,
 }) => {
   const [previewTab, setPreviewTab] = useState<'potensi' | 'pbb' | 'wilayah'>('potensi');
@@ -122,7 +121,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
       desc: 'Alur verifikasi berjenjang, cetak rekapitulasi resmi ber-kop Bapenda HSU, serta ekspor Spreadsheet.',
       icon: Layers,
       gradient: 'from-sky-500 to-blue-600',
-      action: () => (currentUser ? onSelectTab('laporan') : onOpenLogin()),
+      action: () => onSelectTab(currentUser ? 'laporan' : 'library'),
     },
   ];
 
@@ -1004,16 +1003,6 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                   <Play className="w-4 h-4 fill-current" />
                   <span>{isInternalUser ? 'Buka Dashboard Analitik' : 'Jelajahi Peta Geospasial'}</span>
                 </motion.button>
-
-                {!currentUser && (
-                  <button
-                    onClick={onOpenLogin}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-indigo-50 text-[#161c46] border border-indigo-200 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-blue-600" />
-                    <span>Login Petugas</span>
-                  </button>
-                )}
               </div>
             </motion.div>
           </div>

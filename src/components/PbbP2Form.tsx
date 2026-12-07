@@ -70,24 +70,8 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
   currentUser,
   onSave,
   onCancel,
-  pbbList = [],
   onNavigateToTab,
-  initialSubTab = 'form',
-  onUpdatePbbStatus,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'form' | 'riwayat'>(initialSubTab);
-  const [searchKeyword, setSearchKeyword] = useState('');
-  const [statusBayarFilter, setStatusBayarFilter] = useState<string>('all');
-
-  const isInternalUser = currentUser !== null && (currentUser.role === 'admin' || currentUser.role === 'user');
-
-  React.useEffect(() => {
-    if (!isInternalUser) {
-      setActiveSubTab('form');
-    } else if (initialSubTab) {
-      setActiveSubTab(initialSubTab);
-    }
-  }, [initialSubTab, isInternalUser]);
 
   const [justSavedItem, setJustSavedItem] = useState<PbbP2Entry | null>(null);
 
@@ -119,7 +103,6 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
 
   // Modal dialog preview Lembar Resmi SPPT PBB-P2
   const [showCurrentSpptModal, setShowCurrentSpptModal] = useState<boolean>(false);
-  const [selectedSpptForModal, setSelectedSpptForModal] = useState<PbbP2Entry | null>(null);
 
   // Status bayar
   const [statusPembayaran, setStatusPembayaran] = useState<'LUNAS' | 'BELUM LUNAS'>('BELUM LUNAS');
@@ -417,9 +400,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
     if (saved === false) return;
 
     setJustSavedItem(newEntry);
-    if (isInternalUser) {
-      setActiveSubTab('riwayat');
-    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -444,37 +425,6 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
             </p>
           </div>
         </div>
-
-        {/* View Mode Switcher: HANYA TAMPIL PADA LOGIN ADMIN & USER */}
-        {isInternalUser && (
-          <div className="flex items-center gap-2 bg-slate-900 p-1.5 rounded-2xl border border-slate-800">
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('form')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeSubTab === 'form'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Formulir Baru
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('riwayat')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                activeSubTab === 'riwayat'
-                  ? 'bg-blue-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <span>Daftar SPPT Terinput</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-950 font-mono text-blue-400">
-                {pbbList.length}
-              </span>
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Success Notification Banner after saving */}
@@ -492,7 +442,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
                     : `Data SPPT NOP "${justSavedItem.nop}" Berhasil Tersimpan!`}
                 </h4>
                 <p className="text-xs text-slate-300 mt-0.5">
-                  Wajib Pajak: <strong className="text-white">{justSavedItem.namaWajibPajak}</strong> &bull; PBB Terhutang: {formatRupiah(justSavedItem.pbbTerhutang)} &bull; Status: {justSavedItem.statusPembayaran} &bull; Tampil di menu ini, Manajemen Laporan, dan Dashboard Analitik.
+                  Wajib Pajak: <strong className="text-white">{justSavedItem.namaWajibPajak}</strong> &bull; PBB Terhutang: {formatRupiah(justSavedItem.pbbTerhutang)} &bull; Status: {justSavedItem.statusPembayaran} &bull; Tersimpan ke Manajemen Laporan dan Dashboard Analitik.
                 </p>
               </div>
             </div>
@@ -530,9 +480,8 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
         </div>
       )}
 
-      {/* VIEW 1: FORMULIR INPUT */}
-      {activeSubTab === 'form' && (
-        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-6">
+      {/* FORMULIR INPUT */}
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-6">
           {formError && (
             <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between animate-in fade-in">
               <div className="flex items-center gap-2.5">
@@ -1534,249 +1483,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
             </button>
           </div>
 
-        </form>
-      )}
-
-      {/* VIEW 2: DAFTAR SPPT TERINPUT LANGSUNG PADA MENU INI (HANYA TAMPIL UNTUK ADMIN & USER) */}
-      {isInternalUser && activeSubTab === 'riwayat' && (
-        <div className="mt-8 bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <Receipt className="w-5 h-5 text-blue-400" />
-              <div>
-                <h3 className="text-base font-extrabold text-white">
-                  Daftar SPPT PBB-P2 Terinput pada Sistem ({pbbList.length})
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Data otomatis tersimpan &amp; disinkronkan ke Manajemen Laporan dan Dashboard Analitik.
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  resetForm();
-                  setActiveSubTab('form');
-                }}
-                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors cursor-pointer"
-              >
-                + Formulir SPPT Baru
-              </button>
-            </div>
-          </div>
-
-          {/* Search & Filter Toolbar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-            <div className="relative w-full sm:w-72">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400" />
-              <input
-                type="text"
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                placeholder="Cari NOP, nama WP, desa..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <select
-                value={statusBayarFilter}
-                onChange={(e) => setStatusBayarFilter(e.target.value)}
-                className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
-              >
-                <option value="all">Semua Status Bayar</option>
-                <option value="LUNAS">LUNAS</option>
-                <option value="BELUM LUNAS">BELUM LUNAS</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs min-w-[950px]">
-              <thead className="bg-slate-950/80 text-slate-400 font-bold uppercase tracking-wider border-b border-slate-800">
-                <tr>
-                  <th className="py-3 px-3">NOP (18 Digit)</th>
-                  <th className="py-3 px-3">Nama Wajib Pajak</th>
-                  <th className="py-3 px-3">Kecamatan / Desa</th>
-                  <th className="py-3 px-3 text-right">Luas Bumi</th>
-                  <th className="py-3 px-3 text-right">Luas Bangunan</th>
-                  <th className="py-3 px-3 text-right">PBB Terhutang</th>
-                  <th className="py-3 px-3 text-center">Status Bayar</th>
-                  <th className="py-3 px-3">Tempat Bayar</th>
-                  <th className="py-3 px-3 text-center">Status Validasi</th>
-                  <th className="py-3 px-3 text-center">Berkas</th>
-                  <th className="py-3 px-3 text-center min-w-[190px]">Aksi Petugas</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                {pbbList
-                  .filter(p => {
-                    const matchSearch = !searchKeyword || 
-                      p.nop.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-                      p.namaWajibPajak.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-                      p.kecamatan.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-                      p.kelurahanDesa.toLowerCase().includes(searchKeyword.toLowerCase());
-                    const matchStatus = statusBayarFilter === 'all' || p.statusPembayaran === statusBayarFilter;
-                    return matchSearch && matchStatus;
-                  })
-                  .map((p) => {
-                    const isNewlyAdded = justSavedItem?.id === p.id;
-                    return (
-                      <tr 
-                        key={p.id} 
-                        className={`transition-colors ${
-                          isNewlyAdded 
-                            ? 'bg-blue-950/50 ring-1 ring-blue-500/50' 
-                            : 'hover:bg-slate-800/40'
-                        }`}
-                      >
-                        <td className="py-3 px-3 font-mono font-bold whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
-                            {p.nop === 'TIDAK ADA NOP' || p.statusNop === 'tidak_ada' ? (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-sans font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                Tidak Ada NOP
-                              </span>
-                            ) : (
-                              <span className="text-blue-400">{p.nop}</span>
-                            )}
-                            {isNewlyAdded && (
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-sans font-bold bg-blue-500 text-white">
-                                Baru Disimpan
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3 px-3 font-bold text-white whitespace-nowrap">
-                          {p.namaWajibPajak}
-                        </td>
-                        <td className="py-3 px-3">
-                          <span className="block text-slate-200">{p.kecamatan}</span>
-                          <span className="text-[10px] text-slate-400 block">{p.kelurahanDesa}</span>
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono text-slate-300 whitespace-nowrap">
-                          {p.luasBumiM2} m&sup2;
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono text-slate-300 whitespace-nowrap">
-                          {p.luasBangunanM2} m&sup2;
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-bold text-emerald-400 whitespace-nowrap">
-                          {formatRupiah(p.pbbTerhutang)}
-                        </td>
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            p.statusPembayaran === 'LUNAS'
-                              ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                              : 'bg-red-500/20 text-red-300 border border-red-500/30'
-                          }`}>
-                            {p.statusPembayaran}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-slate-300 text-[11px] whitespace-nowrap">
-                          {p.bankTempatBayar || '-'}
-                        </td>
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            p.statusVerifikasi === 'Disetujui'
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                              : p.statusVerifikasi === 'Terverifikasi'
-                              ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                          }`}>
-                            {p.statusVerifikasi || 'Dalam Proses'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1.5">
-                            {p.fotoObjekPbbUrl && (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] bg-blue-950 text-blue-300 border border-blue-800">
-                                Foto
-                              </span>
-                            )}
-                            {p.strukBayarUrl && (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-800">
-                                Struk
-                              </span>
-                            )}
-                            {!p.fotoObjekPbbUrl && !p.strukBayarUrl && (
-                              <span className="text-[10px] text-slate-500">-</span>
-                            )}
-                          </div>
-                        </td>
-                        {/* Aksi Petugas: SPPT, Proses, Verifikasi, Setuju */}
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedSpptForModal(p)}
-                              title="Buka Lembar Resmi SPPT PBB-P2"
-                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-950/60 hover:bg-teal-900/80 text-teal-300 border border-teal-800/80 transition-all cursor-pointer flex items-center gap-1 shadow-sm"
-                            >
-                              <Eye className="w-2.5 h-2.5" />
-                              <span>SPPT</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (onUpdatePbbStatus) {
-                                  onUpdatePbbStatus(p.id, 'Dalam Proses');
-                                }
-                              }}
-                              title="Tandai Sedang Diproses Validasi"
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                                p.statusVerifikasi === 'Dalam Proses'
-                                  ? 'bg-amber-500 text-slate-950 shadow'
-                                  : 'bg-amber-950/40 hover:bg-amber-900/60 text-amber-300 border border-amber-800/60'
-                              }`}
-                            >
-                              <PlayCircle className="w-2.5 h-2.5" />
-                              <span>Proses</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (onUpdatePbbStatus) {
-                                  onUpdatePbbStatus(p.id, 'Terverifikasi');
-                                }
-                              }}
-                              title="Verifikasi Ketetapan PBB"
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                                p.statusVerifikasi === 'Terverifikasi'
-                                  ? 'bg-blue-500 text-white shadow'
-                                  : 'bg-blue-950/40 hover:bg-blue-900/60 text-blue-300 border border-blue-800/60'
-                              }`}
-                            >
-                              <CheckCircle2 className="w-2.5 h-2.5" />
-                              <span>Verifikasi</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (onUpdatePbbStatus) {
-                                  onUpdatePbbStatus(p.id, 'Disetujui');
-                                }
-                              }}
-                              title="Setujui Validasi PBB"
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                                p.statusVerifikasi === 'Disetujui'
-                                  ? 'bg-emerald-500 text-white shadow'
-                                  : 'bg-emerald-950/40 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-800/60'
-                              }`}
-                            >
-                              <ShieldCheck className="w-2.5 h-2.5" />
-                              <span>Setuju</span>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      </form>
 
       {/* Modal Lembar Resmi SPPT PBB-P2 (Formulir Langsung) */}
       {showCurrentSpptModal && (
@@ -1810,14 +1517,6 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
             petugasValidasi: currentUser?.name || 'Petugas Validasi Bapenda HSU',
           }}
           onClose={() => setShowCurrentSpptModal(false)}
-        />
-      )}
-
-      {/* Modal Lembar Resmi SPPT PBB-P2 (Dari Tabel Riwayat) */}
-      {selectedSpptForModal && (
-        <SpptPbbModal
-          entry={selectedSpptForModal}
-          onClose={() => setSelectedSpptForModal(null)}
         />
       )}
 

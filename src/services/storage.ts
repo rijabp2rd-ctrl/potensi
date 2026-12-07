@@ -51,7 +51,7 @@ export const DEFAULT_USERS: AppUser[] = [
   {
     id: 'user-field-1',
     name: 'Ahmad Faisal, S.AP',
-    email: 'petugas.hsu@bp2rd-hsu.go.id',
+    email: 'petugas.hsu@sipotensihsu.web.id',
     role: 'user',
     nip: '19920814 201902 1 004',
     jabatan: 'Petugas Surveyor & Pendataan Objek Pajak Lapangan',
@@ -60,7 +60,7 @@ export const DEFAULT_USERS: AppUser[] = [
   {
     id: 'user-field-2',
     name: 'Siti Nurhaliza, A.Md',
-    email: 'siti.lapangan@bp2rd-hsu.go.id',
+    email: 'siti.lapangan@sipotensihsu.web.id',
     role: 'user',
     nip: '19950322 202104 2 006',
     jabatan: 'Verifikator PBB-P2 & Validasi Titik Geospasial',

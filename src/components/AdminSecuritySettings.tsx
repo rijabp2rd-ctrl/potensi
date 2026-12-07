@@ -15,7 +15,14 @@ import {
   Database,
   ExternalLink,
   Sliders,
+  Smartphone,
+  QrCode,
+  Copy,
+  Trash2,
+  MailCheck,
+  Loader2,
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { AppUser } from '../types';
 import {
   AppSecuritySettings,
@@ -34,6 +41,19 @@ import {
   CloudflareTurnstileWidget,
   getCloudflareSiteKey,
 } from './CloudflareTurnstileWidget';
+import {
+  FirebaseMfaAccountStatus,
+  TotpSecret,
+  getFirebaseMfaAccountStatus,
+  reloadCurrentFirebaseUser,
+  sendVerificationEmailToCurrentUser,
+  reauthenticateCurrentUserWithPassword,
+  startTotpMfaEnrollment,
+  finishTotpMfaEnrollment,
+  unenrollFirebaseMfaFactor,
+  isTotpMfaHint,
+  isPhoneMfaHint,
+} from '../services/firebase';
 
 interface AdminSecuritySettingsProps {
   currentUser: AppUser | null;
@@ -52,7 +72,7 @@ export const AdminSecuritySettings: React.FC<AdminSecuritySettingsProps> = ({
   onSpreadsheetConfigUpdated,
   onOpenSpreadsheetModal,
 }) => {
-  const [activeSection, setActiveSection] = useState<'kode' | 'cloudflare' | 'spreadsheet'>('kode');
+  const [activeSection, setActiveSection] = useState<'kode' | 'cloudflare' | 'spreadsheet' | 'mfa'>('kode');
 
   // Form state for Save Verification Code
   const [requireSaveCode, setRequireSaveCode] = useState(securitySettings.requireSaveCode);
@@ -78,6 +98,20 @@ export const AdminSecuritySettings: React.FC<AdminSecuritySettingsProps> = ({
     spreadsheetConfig?.autoSync ?? true
   );
 
+  // Firebase MFA (2FA) State
+  const [mfaStatus, setMfaStatus] = useState<FirebaseMfaAccountStatus>(() =>
+    getFirebaseMfaAccountStatus()
+  );
+  const [mfaBusy, setMfaBusy] = useState(false);
+  const [totpSecretObj, setTotpSecretObj] = useState<TotpSecret | null>(null);
+  const [totpSecretKey, setTotpSecretKey] = useState('');
+  const [totpQrDataUrl, setTotpQrDataUrl] = useState('');
+  const [totpDeviceName, setTotpDeviceName] = useState('Authenticator Admin Bapenda HSU');
+  const [totpVerifyCode, setTotpVerifyCode] = useState('');
+  const [reauthPassword, setReauthPassword] = useState('');
+  const [needsReauth, setNeedsReauth] = useState(false);
+  const [secretCopied, setSecretCopied] = useState(false);
+
   // Save feedback
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -97,6 +131,145 @@ export const AdminSecuritySettings: React.FC<AdminSecuritySettingsProps> = ({
   useEffect(() => {
     setAutoSyncEnabled(spreadsheetConfig?.autoSync ?? true);
   }, [spreadsheetConfig]);
+
+  useEffect(() => {
+    if (activeSection === 'mfa') {
+      setMfaStatus(getFirebaseMfaAccountStatus());
+    }
+  }, [activeSection, currentUser]);
+
+  const handleRefreshMfaStatus = async () => {
+    setMfaBusy(true);
+    setFeedback(null);
+    try {
+      const updated = await reloadCurrentFirebaseUser();
+      setMfaStatus(updated);
+      setFeedback({
+        type: 'success',
+        text: updated.emailVerified
+          ? 'Status akun Firebase diperbarui: Email terverifikasi dan siap MFA.'
+          : 'Status akun diperbarui. Email akun belum terverifikasi.',
+      });
+    } catch (err: any) {
+      setFeedback({ type: 'error', text: err?.message || 'Gagal memuat status akun Firebase.' });
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleSendEmailVerification = async () => {
+    setMfaBusy(true);
+    setFeedback(null);
+    try {
+      await sendVerificationEmailToCurrentUser();
+      setFeedback({
+        type: 'success',
+        text: `Email verifikasi telah dikirim ke ${mfaStatus.email}. Buka kotak masuk lalu klik "Cek Status Verifikasi".`,
+      });
+    } catch (err: any) {
+      setFeedback({ type: 'error', text: err?.message || 'Gagal mengirim email verifikasi.' });
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleReauthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reauthPassword) return;
+    setMfaBusy(true);
+    setFeedback(null);
+    try {
+      await reauthenticateCurrentUserWithPassword(reauthPassword);
+      setNeedsReauth(false);
+      setReauthPassword('');
+      setFeedback({
+        type: 'success',
+        text: 'Konfirmasi kata sandi berhasil. Silakan lanjutkan pengaturan MFA Anda.',
+      });
+    } catch (err: any) {
+      setFeedback({ type: 'error', text: err?.message || 'Kata sandi konfirmasi tidak sesuai.' });
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleStartTotpEnroll = async () => {
+    setMfaBusy(true);
+    setFeedback(null);
+    try {
+      const { secret, qrUri, secretKey } = await startTotpMfaEnrollment(
+        mfaStatus.email || currentUser?.email
+      );
+      const qrImage = await QRCode.toDataURL(qrUri, {
+        width: 220,
+        margin: 2,
+        color: { dark: '#0f172a', light: '#ffffff' },
+      });
+      setTotpSecretObj(secret);
+      setTotpSecretKey(secretKey);
+      setTotpQrDataUrl(qrImage);
+      setTotpVerifyCode('');
+      setNeedsReauth(false);
+    } catch (err: any) {
+      const msg = err?.message || 'Gagal membuat kunci TOTP Authenticator.';
+      if (msg.toLowerCase().includes('konfirmasi ulang kata sandi')) {
+        setNeedsReauth(true);
+      }
+      setFeedback({ type: 'error', text: msg });
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleFinishTotpEnroll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!totpSecretObj) return;
+    setMfaBusy(true);
+    setFeedback(null);
+    try {
+      await finishTotpMfaEnrollment(totpSecretObj, totpVerifyCode, totpDeviceName);
+      setTotpSecretObj(null);
+      setTotpSecretKey('');
+      setTotpQrDataUrl('');
+      setTotpVerifyCode('');
+      const refreshed = await reloadCurrentFirebaseUser();
+      setMfaStatus(refreshed);
+      setFeedback({
+        type: 'success',
+        text: 'Authenticator (TOTP MFA) berhasil diaktifkan pada akun Firebase Anda!',
+      });
+    } catch (err: any) {
+      const msg = err?.message || 'Gagal menyelesaikan aktivasi TOTP MFA.';
+      if (msg.toLowerCase().includes('konfirmasi ulang kata sandi')) {
+        setNeedsReauth(true);
+      }
+      setFeedback({ type: 'error', text: msg });
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleUnenrollFactor = async (factorUid: string) => {
+    setMfaBusy(true);
+    setFeedback(null);
+    try {
+      await unenrollFirebaseMfaFactor(factorUid);
+      const refreshed = await reloadCurrentFirebaseUser();
+      setMfaStatus(refreshed);
+      setFeedback({
+        type: 'success',
+        text: 'Faktor MFA berhasil dihapus dari akun Firebase.',
+      });
+    } catch (err: any) {
+      const msg = err?.message || 'Gagal menghapus faktor MFA.';
+      if (msg.toLowerCase().includes('konfirmasi ulang kata sandi')) {
+        setNeedsReauth(true);
+      }
+      setFeedback({ type: 'error', text: msg });
+    } finally {
+      setMfaBusy(false);
+    }
+  };
 
   const { isProductionKey } = getCloudflareSiteKey();
 
@@ -344,6 +517,22 @@ export const AdminSecuritySettings: React.FC<AdminSecuritySettingsProps> = ({
         >
           <FileSpreadsheet className="w-4 h-4" />
           <span>Pengaturan Spreadsheet</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveSection('mfa');
+            setFeedback(null);
+          }}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+            activeSection === 'mfa'
+              ? 'bg-violet-600 text-white shadow-md shadow-violet-950/40'
+              : 'text-slate-400 hover:text-white hover:bg-slate-800'
+          }`}
+        >
+          <ShieldCheck className="w-4 h-4" />
+          <span>Autentikasi 2 Faktor (MFA)</span>
         </button>
       </div>
 
@@ -790,6 +979,284 @@ export const AdminSecuritySettings: React.FC<AdminSecuritySettingsProps> = ({
             </div>
           </div>
         </form>
+      )}
+
+      {/* =====================================================================
+          TAB 4: FIREBASE MULTI-FACTOR AUTHENTICATION (MFA / 2FA)
+         ===================================================================== */}
+      {activeSection === 'mfa' && (
+        <div className="mt-6 space-y-6">
+          <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/35 text-violet-400 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-white">
+                    Firebase Multi-Factor Authentication (MFA / 2FA)
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Amankan login akun Email/Sandi dengan verifikasi dua langkah menggunakan aplikasi Authenticator (TOTP) maupun SMS OTP Firebase.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleRefreshMfaStatus}
+                disabled={mfaBusy}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${mfaBusy ? 'animate-spin' : ''}`} />
+                <span>Cek Status Firebase</span>
+              </button>
+            </div>
+
+            {!mfaStatus.hasFirebaseUser ? (
+              <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 space-y-1.5">
+                <p className="font-bold text-amber-300">Sesi Firebase Auth Belum Aktif</p>
+                <p className="text-slate-400">
+                  Login menggunakan Email dan Kata Sandi Firebase resmi Anda terlebih dahulu untuk mengelola perangkat MFA pada akun ini.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Account & Verification Status */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2 text-xs">
+                    <p className="text-slate-400 font-semibold">Akun Firebase Aktif</p>
+                    <p className="text-sm font-extrabold text-white font-mono truncate">
+                      {mfaStatus.email || currentUser?.email}
+                    </p>
+                    <div className="flex items-center gap-2 pt-1">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                          mfaStatus.emailVerified
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                            : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                        }`}
+                      >
+                        <MailCheck className="w-3.5 h-3.5" />
+                        <span>
+                          {mfaStatus.emailVerified ? 'Email Terverifikasi' : 'Email Belum Terverifikasi'}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between gap-3 text-xs">
+                    <div>
+                      <p className="text-slate-400 font-semibold">Status Proteksi MFA Akun</p>
+                      <p className="text-sm font-extrabold text-white mt-1">
+                        {mfaStatus.enrolledFactors.length > 0
+                          ? `${mfaStatus.enrolledFactors.length} Faktor MFA Aktif`
+                          : 'Belum Ada Perangkat MFA Terdaftar'}
+                      </p>
+                    </div>
+                    {!mfaStatus.emailVerified && (
+                      <button
+                        type="button"
+                        onClick={handleSendEmailVerification}
+                        disabled={mfaBusy}
+                        className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                      >
+                        <MailCheck className="w-3.5 h-3.5" />
+                        <span>Kirim Email Verifikasi (Syarat MFA)</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Inline Re-authentication Form when Firebase requires recent login */}
+                {needsReauth && (
+                  <form
+                    onSubmit={handleReauthSubmit}
+                    className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3"
+                  >
+                    <p className="text-xs font-bold text-amber-300">
+                      Konfirmasi Kata Sandi Diperlukan untuk Mengubah MFA
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <input
+                        type="password"
+                        value={reauthPassword}
+                        onChange={(e) => setReauthPassword(e.target.value)}
+                        placeholder="Masukkan kata sandi akun Firebase Anda"
+                        className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        disabled={mfaBusy}
+                        className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                      >
+                        Konfirmasi Sandi
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Enrolled MFA Factors List */}
+                {mfaStatus.enrolledFactors.length > 0 && (
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-bold text-slate-300">Perangkat / Faktor MFA Terdaftar:</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {mfaStatus.enrolledFactors.map((factor) => {
+                        const isTotp = isTotpMfaHint(factor);
+                        const isPhone = isPhoneMfaHint(factor);
+                        return (
+                          <div
+                            key={factor.uid}
+                            className="p-4 rounded-2xl bg-slate-950/90 border border-emerald-500/30 flex items-center justify-between gap-3"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                                {isPhone ? <Smartphone className="w-4 h-4" /> : <KeyRound className="w-4 h-4" />}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-white truncate">
+                                  {factor.displayName || (isTotp ? 'Authenticator App (TOTP)' : 'SMS OTP')}
+                                </p>
+                                <p className="text-[11px] text-slate-400 truncate">
+                                  {isPhone ? factor.phoneNumber : 'TOTP 6-Digit Authenticator'}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={mfaBusy}
+                              onClick={() => handleUnenrollFactor(factor.uid)}
+                              className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 cursor-pointer disabled:opacity-50 shrink-0"
+                              title="Hapus Faktor MFA"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* TOTP Authenticator Enrollment */}
+                <div className="pt-4 border-t border-slate-800 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
+                        <QrCode className="w-4 h-4 text-violet-400" />
+                        <span>Aktivasi Aplikasi Authenticator (TOTP)</span>
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Dapat digunakan dengan Google Authenticator, Microsoft Authenticator, atau Authy.
+                      </p>
+                    </div>
+                    {!totpSecretObj && (
+                      <button
+                        type="button"
+                        disabled={mfaBusy || !mfaStatus.emailVerified}
+                        onClick={handleStartTotpEnroll}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shadow-md shadow-violet-950/40 cursor-pointer disabled:opacity-50 shrink-0"
+                      >
+                        {mfaBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <QrCode className="w-4 h-4" />}
+                        <span>Daftarkan Authenticator Baru</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {totpSecretObj && (
+                    <form
+                      onSubmit={handleFinishTotpEnroll}
+                      className="p-5 rounded-2xl bg-slate-950 border border-violet-500/35 grid grid-cols-1 md:grid-cols-2 gap-6 items-center"
+                    >
+                      <div className="flex flex-col items-center gap-3">
+                        {totpQrDataUrl && (
+                          <div className="p-3 bg-white rounded-2xl shadow-lg">
+                            <img
+                              src={totpQrDataUrl}
+                              alt="QR Code TOTP Authenticator"
+                              className="w-44 h-44"
+                            />
+                          </div>
+                        )}
+                        <div className="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+                          <code className="text-[11px] font-mono text-violet-300 truncate">
+                            {totpSecretKey}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(totpSecretKey);
+                              setSecretCopied(true);
+                              setTimeout(() => setSecretCopied(false), 2000);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 cursor-pointer shrink-0"
+                          >
+                            <Copy className="w-3 h-3" />
+                            <span>{secretCopied ? 'Tersalin' : 'Salin'}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3.5">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-300 mb-1">
+                            Nama Perangkat Authenticator
+                          </label>
+                          <input
+                            type="text"
+                            value={totpDeviceName}
+                            onChange={(e) => setTotpDeviceName(e.target.value)}
+                            maxLength={40}
+                            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-300 mb-1">
+                            Masukkan Kode OTP 6 Digit dari Aplikasi
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={totpVerifyCode}
+                            onChange={(e) => setTotpVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="000000"
+                            className="w-full bg-slate-900 border border-slate-700 focus:border-violet-500 rounded-xl px-4 py-2.5 text-center text-lg font-mono font-bold tracking-[0.4em] text-white focus:outline-none"
+                            required
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1">
+                          <button
+                            type="submit"
+                            disabled={mfaBusy || totpVerifyCode.length < 6}
+                            className="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                          >
+                            {mfaBusy ? 'Memverifikasi...' : 'Aktifkan MFA'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTotpSecretObj(null);
+                              setTotpSecretKey('');
+                              setTotpQrDataUrl('');
+                              setTotpVerifyCode('');
+                            }}
+                            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
