@@ -46,32 +46,32 @@ export const PERNYATAAN_IKM_CONFIG = [
   {
     id: 1,
     key: 'pernyataan1' as const,
-    title: 'Pernyataan 1: Monitoring dan Manfaat bagi pihak sekolah.',
-    deskripsi: 'Bagaimana Kegiatan monitoring bagi pihak sekolah dalam meningkatkan pemahaman mengenai administrasi perpajakan daerah?',
+    title: 'Pernyataan 1: Materi PBJT Makanan dan Minuman.',
+    deskripsi: 'Bagaimana Penjelasan mengenai ketentuan dan tata cara pemungutan PBJT atas konsumsi/katering kegiatan sekolah mudah dipahami?',
   },
   {
     id: 2,
     key: 'pernyataan2' as const,
-    title: 'Pernyataan 2: Penjelasan dan Informasi mengenai tujuan kegiatan tersebut',
-    deskripsi: 'Petugas memberikan penjelasan dan informasi yang jelas mengenai tujuan kegiatan monitoring serta penggalian potensi pajak daerah?',
+    title: 'Pernyataan 2: Materi PBB-P2 Sekolah',
+    deskripsi: 'Bagiamana Penjelasan mengenai objek, pengecualian, dan kewajiban PBB-P2 di lingkungan sekolah sudah jelas?',
   },
   {
     id: 3,
     key: 'pernyataan3' as const,
-    title: 'Pernyataan 3: Monitoring dan Penggalian potensi di lingkungan sekolah berjalan dengan tertib.',
-    deskripsi: 'Bagaimana Pelaksanaan monitoring dan pendataan potensi pajak di lingkungan sekolah berjalan dengan tertib, lancar, dan sesuai dengan prosedur yang berlaku ?',
+    title: 'Pernyataan 3: Penyampaian Narasumber.',
+    deskripsi: 'Bagiamana Narasumber menyampaikan materi secara komunikatif dan mampu menjawab pertanyaan peserta dengan tepat. ?',
   },
   {
     id: 4,
     key: 'pernyataan4' as const,
-    title: 'Pernyataan 4: Kualitas Komunikasi, Koordinasi dan Verifikasi Data',
-    deskripsi: 'Bagaimana Petugas melakukan komunikasi dan koordinasi yang baik dengan pihak sekolah dalam pengumpulan, verifikasi, dan pemutakhiran pajak daerah?',
+    title: 'Pernyataan 4: Interaksi dan Sesi Tanya Jawab',
+    deskripsi: 'Bagiaman Waktu diskusi dan tanya jawab memadai untuk membahas pertanyaan dari kepala sekolah, bendahara, dan guru?',
   },
   {
     id: 5,
     key: 'pernyataan5' as const,
-    title: 'Pernyataan 5: Penanganan Keluhan & Kepuasan Hasil Layanan',
-    deskripsi: 'Bagaimana respon penyelesaian konsultasi/keluhan dan kepuasan Anda secara menyeluruh terhadap hasil akhir pelayanan BAPENDA HSU?',
+    title: 'Pernyataan 5: Sosialisasi',
+    deskripsi: 'Bagaimana kegiatan kelancaran jalannya sosialisasi dan apakah kegiatan sosilaisasi perlu dilanjutkan ?',
   },
 ];
 
