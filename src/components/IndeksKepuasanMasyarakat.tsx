@@ -11,7 +11,7 @@ import {
   FileSpreadsheet,
   CheckCircle2,
   Printer,
-  Download,
+  FileDown,
   Search,
   Filter,
   BarChart3,
@@ -29,8 +29,11 @@ import {
   Edit3,
   AlertTriangle,
   X,
-  Check
+  Check,
+  SlidersHorizontal
 } from 'lucide-react';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { IkmSurveyEntry, IkmRatingValue, IkmRatingLevel, AppUser } from '../types';
 
 interface IndeksKepuasanMasyarakatProps {
@@ -163,10 +166,14 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
 
   const [formSubmittedSuccess, setFormSubmittedSuccess] = useState(false);
 
-  // Rekap Filters
+  // Rekap Filters & Print/PDF Paper Config
   const [searchQuery, setSearchQuery] = useState('');
   const [filterPredikat, setFilterPredikat] = useState<string>('all');
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [paperSize, setPaperSize] = useState<'a4' | 'f4' | 'letter' | 'legal'>('a4');
+  const [paperOrientation, setPaperOrientation] = useState<'portrait' | 'landscape'>('portrait');
+  const [paperMarginMm, setPaperMarginMm] = useState<number>(12);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   // Perhitungan Nilai Total Form Saat Ini
   const currentTotalNilai =
@@ -372,56 +379,490 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
     return matchPredikat && matchSearch;
   });
 
-  // Export CSV
-  const handleExportCsv = () => {
-    const headers = [
-      'No. Responden',
-      'Tanggal Survey',
-      'Nama Responden',
-      'Alamat',
-      'Kegiatan / Layanan',
-      'Kontak',
-      'P1 Prosedur (Max 20)',
-      'P2 Respon (Max 20)',
-      'P3 Keramahan (Max 20)',
-      'P4 Sarana (Max 20)',
-      'P5 Kepuasan (Max 20)',
-      'Total Nilai (Max 100)',
-      'Predikat',
-      'Saran & Masukan',
-      'Petugas Pencatat',
-    ];
-
-    const rows = filteredList.map((item) => [
-      `"${item.nomorResponden}"`,
-      `"${item.tanggalSurvey}"`,
-      `"${item.nama.replace(/"/g, '""')}"`,
-      `"${item.alamat.replace(/"/g, '""')}"`,
-      `"${item.kegiatan.replace(/"/g, '""')}"`,
-      `"${item.nomorKontak || '-'}"`,
-      item.pernyataan1,
-      item.pernyataan2,
-      item.pernyataan3,
-      item.pernyataan4,
-      item.pernyataan5,
-      item.totalNilai,
-      `"${item.predikat}"`,
-      `"${(item.saranMasukan || '-').replace(/"/g, '""')}"`,
-      `"${item.petugasPencatat || '-'}"`,
-    ]);
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Rekap_IKM_Bapenda_HSU_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  // Konfigurasi Ukuran Kertas Resmi (mm)
+  const PAPER_DIMENSIONS_MM: Record<'a4' | 'f4' | 'letter' | 'legal', { label: string; width: number; height: number; cssName: string }> = {
+    a4: { label: 'A4 (210 × 297 mm)', width: 210, height: 297, cssName: 'A4' },
+    f4: { label: 'F4 / Folio (215 × 330 mm)', width: 215, height: 330, cssName: '215mm 330mm' },
+    letter: { label: 'Letter (216 × 279 mm)', width: 215.9, height: 279.4, cssName: 'letter' },
+    legal: { label: 'Legal (216 × 356 mm)', width: 215.9, height: 355.6, cssName: 'legal' },
   };
 
+  const activePaperSpec = PAPER_DIMENSIONS_MM[paperSize];
+  const activePaperWidthMm = paperOrientation === 'portrait' ? activePaperSpec.width : activePaperSpec.height;
+  const activePaperHeightMm = paperOrientation === 'portrait' ? activePaperSpec.height : activePaperSpec.width;
+
+  const filteredAvgTotal = filteredList.length > 0
+    ? filteredList.reduce((a, c) => a + c.totalNilai, 0) / filteredList.length
+    : 0;
+  const filteredAvgP1 = filteredList.length > 0
+    ? filteredList.reduce((a, c) => a + c.pernyataan1, 0) / filteredList.length
+    : 0;
+  const filteredAvgP2 = filteredList.length > 0
+    ? filteredList.reduce((a, c) => a + c.pernyataan2, 0) / filteredList.length
+    : 0;
+  const filteredAvgP3 = filteredList.length > 0
+    ? filteredList.reduce((a, c) => a + c.pernyataan3, 0) / filteredList.length
+    : 0;
+  const filteredAvgP4 = filteredList.length > 0
+    ? filteredList.reduce((a, c) => a + c.pernyataan4, 0) / filteredList.length
+    : 0;
+  const filteredAvgP5 = filteredList.length > 0
+    ? filteredList.reduce((a, c) => a + c.pernyataan5, 0) / filteredList.length
+    : 0;
+  const filteredPredikat = getPredikat(filteredAvgTotal);
+
+  // Unduh File PDF Resmi Sesuai Ukuran Kertas & Orientasi
+  const handleDownloadPdf = () => {
+    setIsGeneratingPdf(true);
+    try {
+      const formatParam: string | [number, number] =
+        paperSize === 'f4'
+          ? [215, 330]
+          : paperSize;
+
+      const doc = new jsPDF({
+        orientation: paperOrientation,
+        unit: 'mm',
+        format: formatParam,
+      });
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = paperMarginMm;
+      const contentWidth = pageWidth - margin * 2;
+      const centerX = pageWidth / 2;
+
+      // Kop Surat Resmi
+      doc.setFont('times', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(15, 23, 42);
+      doc.text('PEMERINTAH KABUPATEN HULU SUNGAI UTARA', centerX, margin + 4, { align: 'center' });
+
+      doc.setFontSize(14);
+      doc.text('BADAN PENDAPATAN DAERAH (BAPENDA)', centerX, margin + 10, { align: 'center' });
+
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8);
+      doc.setTextColor(71, 85, 105);
+      doc.text(
+        'Jl. Basuki Rahmat No. 01, Amuntai • Telp. (0527) 61234 • Email: bapenda@hulusungaiutarakab.go.id • Kodepos 71415',
+        centerX,
+        margin + 15,
+        { align: 'center' }
+      );
+
+      // Garis Ganda Kop Surat
+      doc.setDrawColor(15, 23, 42);
+      doc.setLineWidth(0.7);
+      doc.line(margin, margin + 17.5, pageWidth - margin, margin + 17.5);
+      doc.setLineWidth(0.25);
+      doc.line(margin, margin + 18.6, pageWidth - margin, margin + 18.6);
+
+      // Judul Dokumen
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(15, 23, 42);
+      const titleText = 'REKAPITULASI LAPORAN INDEKS KEPUASAN MASYARAKAT (IKM)';
+      doc.text(titleText, centerX, margin + 25.5, { align: 'center' });
+      const titleWidth = doc.getTextWidth(titleText);
+      doc.setLineWidth(0.35);
+      doc.line(centerX - titleWidth / 2, margin + 26.5, centerX + titleWidth / 2, margin + 26.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(71, 85, 105);
+      const formattedDate = new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(new Date());
+      doc.text(
+        `Periode Tahun Anggaran ${new Date().getFullYear()} • Total Responden: ${filteredList.length} Orang • Dicetak: ${formattedDate}`,
+        centerX,
+        margin + 31.5,
+        { align: 'center' }
+      );
+
+      // Box Ringkasan Skor
+      const summaryY = margin + 35;
+      doc.setFillColor(241, 245, 249);
+      doc.setDrawColor(148, 163, 184);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(margin, summaryY, contentWidth, 14, 2, 2, 'FD');
+
+      const colW = contentWidth / 3;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text('Total Responden:', margin + colW * 0.5, summaryY + 5, { align: 'center' });
+      doc.text('Rata-Rata Nilai IKM:', margin + colW * 1.5, summaryY + 5, { align: 'center' });
+      doc.text('Mutu Pelayanan:', margin + colW * 2.5, summaryY + 5, { align: 'center' });
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`${filteredList.length} Wajib Pajak`, margin + colW * 0.5, summaryY + 10.5, { align: 'center' });
+      doc.setTextColor(6, 95, 70);
+      doc.text(`${filteredAvgTotal.toFixed(1)} / 100`, margin + colW * 1.5, summaryY + 10.5, { align: 'center' });
+      doc.setTextColor(30, 58, 138);
+      doc.text(filteredPredikat, margin + colW * 2.5, summaryY + 10.5, { align: 'center' });
+
+      // Tabel Rekapitulasi Responden
+      const isCompact = paperOrientation === 'portrait' && (paperSize === 'a4' || paperSize === 'letter');
+      const tableBody = filteredList.map((item, idx) => [
+        String(idx + 1),
+        item.nama,
+        item.alamat,
+        item.kegiatan,
+        String(item.pernyataan1),
+        String(item.pernyataan2),
+        String(item.pernyataan3),
+        String(item.pernyataan4),
+        String(item.pernyataan5),
+        String(item.totalNilai),
+        item.predikat,
+      ]);
+
+      autoTable(doc, {
+        startY: summaryY + 18,
+        margin: { left: margin, right: margin, bottom: margin },
+        theme: 'grid',
+        head: [['No', 'Nama Responden', 'Alamat', 'Kegiatan / Layanan', 'P1', 'P2', 'P3', 'P4', 'P5', 'Total', 'Predikat']],
+        body: tableBody,
+        foot: [[
+          { content: 'RATA-RATA NILAI:', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } },
+          filteredAvgP1.toFixed(1),
+          filteredAvgP2.toFixed(1),
+          filteredAvgP3.toFixed(1),
+          filteredAvgP4.toFixed(1),
+          filteredAvgP5.toFixed(1),
+          filteredAvgTotal.toFixed(1),
+          filteredPredikat,
+        ]],
+        showHead: 'everyPage',
+        showFoot: 'lastPage',
+        styles: {
+          font: 'helvetica',
+          fontSize: isCompact ? 7.2 : 8.2,
+          cellPadding: isCompact ? 1.6 : 2.2,
+          textColor: [15, 23, 42],
+          lineColor: [100, 116, 139],
+          lineWidth: 0.2,
+          overflow: 'linebreak',
+          valign: 'middle',
+        },
+        headStyles: {
+          fillColor: [226, 232, 240],
+          textColor: [15, 23, 42],
+          fontStyle: 'bold',
+          halign: 'center',
+        },
+        footStyles: {
+          fillColor: [226, 232, 240],
+          textColor: [15, 23, 42],
+          fontStyle: 'bold',
+          halign: 'center',
+        },
+        columnStyles: {
+          0: { halign: 'center', cellWidth: contentWidth * 0.045 },
+          1: { fontStyle: 'bold', cellWidth: contentWidth * 0.17 },
+          2: { cellWidth: contentWidth * 0.18 },
+          3: { cellWidth: contentWidth * 0.195 },
+          4: { halign: 'center', cellWidth: contentWidth * 0.05 },
+          5: { halign: 'center', cellWidth: contentWidth * 0.05 },
+          6: { halign: 'center', cellWidth: contentWidth * 0.05 },
+          7: { halign: 'center', cellWidth: contentWidth * 0.05 },
+          8: { halign: 'center', cellWidth: contentWidth * 0.05 },
+          9: { halign: 'center', fontStyle: 'bold', cellWidth: contentWidth * 0.065 },
+          10: { halign: 'center', cellWidth: contentWidth * 0.095 },
+        },
+      });
+
+      // Blok Tanda Tangan Pejabat Pengesah
+      const lastTableY = ((doc as any).lastAutoTable?.finalY as number | undefined) || summaryY + 35;
+      let signY = lastTableY + 10;
+      const neededSignatureHeight = 36;
+      if (signY + neededSignatureHeight > pageHeight - margin) {
+        doc.addPage();
+        signY = margin + 8;
+      }
+
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.25);
+      doc.line(margin, signY - 4, pageWidth - margin, signY - 4);
+
+      const leftSignX = margin + contentWidth * 0.22;
+      const rightSignX = margin + contentWidth * 0.78;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text('Mengetahui,', leftSignX, signY, { align: 'center' });
+      doc.text(`Amuntai, ${formattedDate}`, rightSignX, signY, { align: 'center' });
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('Kepala Bapenda Kab. HSU', leftSignX, signY + 4.5, { align: 'center' });
+      doc.text('Kabid Pendataan & Penilaian', rightSignX, signY + 4.5, { align: 'center' });
+
+      const namaKaban = 'H. SUPIAN, S.Sos, M.AP';
+      const namaKabid = currentUser?.name || 'Rija, S.STP, M.IP';
+      const nipKabid = currentUser?.nip || '19880512 201001 1 003';
+
+      doc.text(namaKaban, leftSignX, signY + 23, { align: 'center' });
+      const wKaban = doc.getTextWidth(namaKaban);
+      doc.line(leftSignX - wKaban / 2, signY + 23.8, leftSignX + wKaban / 2, signY + 23.8);
+
+      doc.text(namaKabid, rightSignX, signY + 23, { align: 'center' });
+      const wKabid = doc.getTextWidth(namaKabid);
+      doc.line(rightSignX - wKabid / 2, signY + 23.8, rightSignX + wKabid / 2, signY + 23.8);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text('NIP. 19740612 199803 1 004', leftSignX, signY + 27.5, { align: 'center' });
+      doc.text(`NIP. ${nipKabid}`, rightSignX, signY + 27.5, { align: 'center' });
+
+      const fileStamp = new Date().toISOString().split('T')[0];
+      doc.save(`Rekap_IKM_Bapenda_HSU_${paperSize.toUpperCase()}_${paperOrientation}_${fileStamp}.pdf`);
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  };
+
+  // Cetak via Isolated Iframe agar Ukuran Kertas & Margin Persis Saat Print / Save PDF
   const handlePrint = () => {
-    window.print();
+    const pageCssSize =
+      paperSize === 'f4'
+        ? (paperOrientation === 'portrait' ? '215mm 330mm' : '330mm 215mm')
+        : `${activePaperSpec.cssName} ${paperOrientation}`;
+
+    const formattedDate = new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date());
+
+    const escapeHtml = (val: string) =>
+      String(val || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const rowsHtml = filteredList
+      .map(
+        (item, idx) => `
+          <tr>
+            <td class="text-center mono">${idx + 1}</td>
+            <td class="bold">${escapeHtml(item.nama)}</td>
+            <td>${escapeHtml(item.alamat)}</td>
+            <td>${escapeHtml(item.kegiatan)}</td>
+            <td class="text-center mono">${item.pernyataan1}</td>
+            <td class="text-center mono">${item.pernyataan2}</td>
+            <td class="text-center mono">${item.pernyataan3}</td>
+            <td class="text-center mono">${item.pernyataan4}</td>
+            <td class="text-center mono">${item.pernyataan5}</td>
+            <td class="text-center mono bold">${item.totalNilai}</td>
+            <td class="text-center">${escapeHtml(item.predikat)}</td>
+          </tr>
+        `
+      )
+      .join('');
+
+    const tableFontPt = paperOrientation === 'portrait' && (paperSize === 'a4' || paperSize === 'letter') ? '8pt' : '9pt';
+
+    const printHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Rekap IKM Bapenda HSU</title>
+  <style>
+    @page {
+      size: ${pageCssSize};
+      margin: ${paperMarginMm}mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .kop {
+      text-align: center;
+      border-bottom: 3px double #0f172a;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      font-family: 'Times New Roman', Times, serif;
+    }
+    .kop h2 { margin: 0; font-size: 12pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+    .kop h1 { margin: 2px 0; font-size: 14pt; font-weight: 900; text-transform: uppercase; }
+    .kop p { margin: 2px 0 0; font-size: 8pt; font-family: Arial, sans-serif; font-style: italic; color: #334155; }
+    .judul { text-align: center; margin: 12px 0; }
+    .judul h3 { margin: 0; font-size: 11pt; font-weight: 700; text-decoration: underline; text-transform: uppercase; }
+    .judul p { margin: 3px 0 0; font-size: 8.5pt; color: #475569; }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+      background: #f1f5f9;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+    }
+    .summary span { display: block; font-size: 7.5pt; color: #475569; }
+    .summary strong { font-size: 10pt; color: #0f172a; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: ${tableFontPt};
+      table-layout: fixed;
+      word-wrap: break-word;
+    }
+    thead { display: table-header-group; }
+    tfoot { display: table-footer-group; }
+    tr { page-break-inside: avoid; break-inside: avoid; }
+    th, td {
+      border: 1px solid #475569;
+      padding: 4px 5px;
+      vertical-align: middle;
+    }
+    th {
+      background: #e2e8f0;
+      font-weight: 700;
+      text-align: center;
+    }
+    tfoot td {
+      background: #e2e8f0;
+      font-weight: 700;
+      border-top: 2px solid #334155;
+    }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .bold { font-weight: 700; }
+    .mono { font-family: 'Courier New', Courier, monospace; }
+    .ttd-wrap {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid #cbd5e1;
+      page-break-inside: avoid;
+      break-inside: avoid;
+      font-size: 9pt;
+    }
+    .ttd-box { width: 42%; text-align: center; }
+    .ttd-box p { margin: 0 0 2px; }
+    .ttd-space { height: 52px; }
+    .ttd-nip { font-size: 7.5pt; color: #475569; }
+  </style>
+</head>
+<body>
+  <div class="kop">
+    <h2>Pemerintah Kabupaten Hulu Sungai Utara</h2>
+    <h1>Badan Pendapatan Daerah (Bapenda)</h1>
+    <p>Jl. Basuki Rahmat No. 01, Amuntai &bull; Telp. (0527) 61234 &bull; Email: bapenda@hulusungaiutarakab.go.id &bull; Kodepos 71415</p>
+  </div>
+  <div class="judul">
+    <h3>Rekapitulasi Laporan Indeks Kepuasan Masyarakat (IKM)</h3>
+    <p>Periode Tahun Anggaran ${new Date().getFullYear()} &bull; Total Responden: ${filteredList.length} Orang</p>
+  </div>
+  <div class="summary">
+    <div><span>Total Responden:</span><strong>${filteredList.length} Wajib Pajak</strong></div>
+    <div><span>Rata-Rata Nilai IKM:</span><strong>${filteredAvgTotal.toFixed(1)} / 100</strong></div>
+    <div><span>Mutu Pelayanan:</span><strong>${escapeHtml(filteredPredikat)}</strong></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:4.5%">No</th>
+        <th style="width:17%; text-align:left">Nama Responden</th>
+        <th style="width:18%; text-align:left">Alamat</th>
+        <th style="width:19.5%; text-align:left">Kegiatan / Layanan</th>
+        <th style="width:5%">P1</th>
+        <th style="width:5%">P2</th>
+        <th style="width:5%">P3</th>
+        <th style="width:5%">P4</th>
+        <th style="width:5%">P5</th>
+        <th style="width:6.5%">Total</th>
+        <th style="width:9.5%">Predikat</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+    <tfoot>
+      <tr>
+        <td colspan="4" class="text-right">RATA-RATA NILAI:</td>
+        <td class="text-center mono">${filteredAvgP1.toFixed(1)}</td>
+        <td class="text-center mono">${filteredAvgP2.toFixed(1)}</td>
+        <td class="text-center mono">${filteredAvgP3.toFixed(1)}</td>
+        <td class="text-center mono">${filteredAvgP4.toFixed(1)}</td>
+        <td class="text-center mono">${filteredAvgP5.toFixed(1)}</td>
+        <td class="text-center mono">${filteredAvgTotal.toFixed(1)}</td>
+        <td class="text-center">${escapeHtml(filteredPredikat)}</td>
+      </tr>
+    </tfoot>
+  </table>
+  <div class="ttd-wrap">
+    <div class="ttd-box">
+      <p>Mengetahui,</p>
+      <p class="bold">Kepala Bapenda Kab. HSU</p>
+      <div class="ttd-space"></div>
+      <p class="bold" style="text-decoration:underline">H. SUPIAN, S.Sos, M.AP</p>
+      <p class="ttd-nip">NIP. 19740612 199803 1 004</p>
+    </div>
+    <div class="ttd-box">
+      <p>Amuntai, ${formattedDate}</p>
+      <p class="bold">Kabid Pendataan &amp; Penilaian</p>
+      <div class="ttd-space"></div>
+      <p class="bold" style="text-decoration:underline">${escapeHtml(currentUser?.name || 'Rija, S.STP, M.IP')}</p>
+      <p class="ttd-nip">NIP. ${escapeHtml(currentUser?.nip || '19880512 201001 1 003')}</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.visibility = 'hidden';
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (!frameDoc || !iframe.contentWindow) {
+      document.body.removeChild(iframe);
+      window.print();
+      return;
+    }
+
+    frameDoc.open();
+    frameDoc.write(printHtml);
+    frameDoc.close();
+
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        window.print();
+      } finally {
+        setTimeout(() => {
+          if (iframe.parentNode) {
+            iframe.parentNode.removeChild(iframe);
+          }
+        }, 1500);
+      }
+    }, 200);
   };
 
   return (
@@ -862,22 +1303,14 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
-                  onClick={handleExportCsv}
-                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title="Ekspor Data Rekap IKM ke format CSV"
-                >
-                  <Download className="w-4 h-4 text-emerald-400" />
-                  <span>Ekspor CSV</span>
-                </button>
-
-                <button
+                  type="button"
                   onClick={() => setIsPrintModalOpen(true)}
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-emerald-950/40 transition-all cursor-pointer active:scale-95"
                 >
                   <Printer className="w-4 h-4" />
-                  <span>Cetak Rekap IKM</span>
+                  <span>Cetak Rekap IKM PDF</span>
                 </button>
               </div>
             </div>
@@ -1104,175 +1537,279 @@ export const IndeksKepuasanMasyarakat: React.FC<IndeksKepuasanMasyarakatProps> =
       )}
 
       {/* ======================================================== */}
-      {/* MODAL CETAK REKAP LAPORAN IKM RESMI PEMKAB HSU */}
+      {/* MODAL CETAK & UNDUH PDF REKAP LAPORAN IKM RESMI PEMKAB HSU */}
       {/* ======================================================== */}
       {isPrintModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md overflow-y-auto animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-4xl w-full p-6 sm:p-7 shadow-2xl relative my-8 max-h-[92vh] overflow-y-auto">
-            
+          <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-5xl w-full p-5 sm:p-7 shadow-2xl relative my-6 max-h-[94vh] overflow-y-auto">
+
             {/* Header Modal */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <Printer className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-base font-bold text-white">
-                  Pratinjau Dokumen Cetak Rekapitulasi Indeks Kepuasan Masyarakat (IKM)
-                </h3>
+              <div className="flex items-center gap-2.5">
+                <Printer className="w-5 h-5 text-emerald-400 shrink-0" />
+                <div>
+                  <h3 className="text-base font-bold text-white">
+                    Cetak &amp; Unduh PDF Rekapitulasi Indeks Kepuasan Masyarakat (IKM)
+                  </h3>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Pilih ukuran kertas, orientasi, dan margin sebelum mencetak ke printer atau mengunduh file PDF.
+                  </p>
+                </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsPrintModalOpen(false)}
                 className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Area Lembar Kertas Cetak Putih (Printable Area) */}
-            <div className="printable-area bg-white text-slate-900 p-8 my-5 rounded-2xl shadow-inner font-serif text-xs">
-              
-              {/* Kop Surat Pemkab HSU & Bapenda */}
-              <div className="border-b-4 border-double border-slate-900 pb-3 mb-5 text-center">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 leading-tight">
-                  PEMERINTAH KABUPATEN HULU SUNGAI UTARA
-                </h2>
-                <h1 className="text-base font-black uppercase tracking-wide text-slate-950 my-1">
-                  BADAN PENDAPATAN DAERAH (BAPENDA)
-                </h1>
-                <p className="text-[10px] text-slate-700 font-sans italic">
-                  Jl. Basuki Rahmat No. 01, Amuntai &bull; Telp. (0527) 61234 &bull; Email: bapenda@hulusungaiutarakab.go.id &bull; Kodepos 71415
-                </p>
+            {/* Pengaturan Ukuran Kertas Cetak */}
+            <div className="mt-4 p-4 rounded-2xl bg-slate-950/80 border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label className="text-[11px] font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Ukuran Kertas</span>
+                </label>
+                <select
+                  value={paperSize}
+                  onChange={(e) => setPaperSize(e.target.value as 'a4' | 'f4' | 'letter' | 'legal')}
+                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-semibold focus:outline-none focus:border-emerald-500 cursor-pointer"
+                >
+                  <option value="a4">A4 (210 × 297 mm)</option>
+                  <option value="f4">F4 / Folio (215 × 330 mm)</option>
+                  <option value="letter">Letter (216 × 279 mm)</option>
+                  <option value="legal">Legal (216 × 356 mm)</option>
+                </select>
               </div>
 
-              {/* Judul Dokumen Cetak */}
-              <div className="text-center my-4 font-sans">
-                <h3 className="text-sm font-bold underline uppercase tracking-wide">
-                  REKAPITULASI LAPORAN INDEKS KEPUASAN MASYARAKAT (IKM)
-                </h3>
-                <p className="text-[11px] text-slate-600 mt-1">
-                  Periode Tahun Anggaran {new Date().getFullYear()} &bull; Total Responden: {filteredList.length} Orang
-                </p>
-              </div>
-
-              {/* Ringkasan Skor Angka */}
-              <div className="my-4 p-3 bg-slate-100 rounded-lg border border-slate-300 font-sans text-xs">
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div>
-                    <span className="text-[10px] text-slate-600 block">Total Responden:</span>
-                    <strong className="text-sm text-slate-900">{filteredList.length} Wajib Pajak</strong>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-600 block">Rata-Rata Nilai IKM:</span>
-                    <strong className="text-sm text-emerald-800">
-                      {filteredList.length > 0 ? (filteredList.reduce((a, c) => a + c.totalNilai, 0) / filteredList.length).toFixed(1) : 0} / 100
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-600 block">Mutu Pelayanan:</span>
-                    <strong className="text-sm text-blue-900">
-                      {getPredikat(filteredList.length > 0 ? filteredList.reduce((a, c) => a + c.totalNilai, 0) / filteredList.length : 0)}
-                    </strong>
-                  </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-300 block mb-1.5">
+                  Orientasi Kertas
+                </label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPaperOrientation('portrait')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      paperOrientation === 'portrait'
+                        ? 'bg-emerald-600/25 border-emerald-500 text-emerald-300'
+                        : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Portrait
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaperOrientation('landscape')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      paperOrientation === 'landscape'
+                        ? 'bg-emerald-600/25 border-emerald-500 text-emerald-300'
+                        : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Landscape
+                  </button>
                 </div>
               </div>
 
-              {/* Tabel Cetak */}
-              <table className="w-full text-left border-collapse border border-slate-400 font-sans text-[10px] my-4">
-                <thead>
-                  <tr className="bg-slate-200 text-slate-900 font-bold border-b border-slate-400 text-center">
-                    <th className="border border-slate-400 p-1.5 w-8">No</th>
-                    <th className="border border-slate-400 p-1.5 text-left">Nama Responden</th>
-                    <th className="border border-slate-400 p-1.5 text-left">Alamat</th>
-                    <th className="border border-slate-400 p-1.5 text-left">Kegiatan / Layanan</th>
-                    <th className="border border-slate-400 p-1.5 w-8" title="P1: Prosedur">P1</th>
-                    <th className="border border-slate-400 p-1.5 w-8" title="P2: Respon">P2</th>
-                    <th className="border border-slate-400 p-1.5 w-8" title="P3: Keramahan">P3</th>
-                    <th className="border border-slate-400 p-1.5 w-8" title="P4: Sarana">P4</th>
-                    <th className="border border-slate-400 p-1.5 w-8" title="P5: Hasil">P5</th>
-                    <th className="border border-slate-400 p-1.5 w-12">Total</th>
-                    <th className="border border-slate-400 p-1.5 w-16">Predikat</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredList.map((item, idx) => (
-                    <tr key={item.id} className="border-b border-slate-300">
-                      <td className="border border-slate-400 p-1.5 text-center font-mono">{idx + 1}</td>
-                      <td className="border border-slate-400 p-1.5 font-bold">{item.nama}</td>
-                      <td className="border border-slate-400 p-1.5">{item.alamat}</td>
-                      <td className="border border-slate-400 p-1.5">{item.kegiatan}</td>
-                      <td className="border border-slate-400 p-1.5 text-center font-mono">{item.pernyataan1}</td>
-                      <td className="border border-slate-400 p-1.5 text-center font-mono">{item.pernyataan2}</td>
-                      <td className="border border-slate-400 p-1.5 text-center font-mono">{item.pernyataan3}</td>
-                      <td className="border border-slate-400 p-1.5 text-center font-mono">{item.pernyataan4}</td>
-                      <td className="border border-slate-400 p-1.5 text-center font-mono">{item.pernyataan5}</td>
-                      <td className="border border-slate-400 p-1.5 text-center font-mono font-bold">{item.totalNilai}</td>
-                      <td className="border border-slate-400 p-1.5 text-center">{item.predikat}</td>
+              <div>
+                <label className="text-[11px] font-bold text-slate-300 block mb-1.5">
+                  Margin Halaman
+                </label>
+                <select
+                  value={paperMarginMm}
+                  onChange={(e) => setPaperMarginMm(Number(e.target.value))}
+                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-semibold focus:outline-none focus:border-emerald-500 cursor-pointer"
+                >
+                  <option value={8}>Rapat (8 mm)</option>
+                  <option value={12}>Standar (12 mm)</option>
+                  <option value={16}>Lebar (16 mm)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
+              <span>
+                Pratinjau skala kertas: <strong className="text-emerald-400">{activePaperSpec.label}</strong> &bull; <strong className="text-white uppercase">{paperOrientation}</strong> ({activePaperWidthMm} × {activePaperHeightMm} mm)
+              </span>
+              <span>
+                Margin: {paperMarginMm} mm &bull; Otomatis menyesuaikan lebar tabel
+              </span>
+            </div>
+
+            {/* Area Lembar Kertas Cetak Putih (Pratinjau Sesuai Ukuran Kertas) */}
+            <div className="my-4 bg-slate-950/60 p-3 sm:p-5 rounded-2xl border border-slate-800 overflow-x-auto">
+              <div
+                className="printable-area bg-white text-slate-900 mx-auto rounded-lg shadow-2xl font-serif text-xs transition-all"
+                style={{
+                  width: `${activePaperWidthMm}mm`,
+                  minHeight: `${Math.min(activePaperHeightMm, 260)}mm`,
+                  padding: `${paperMarginMm}mm`,
+                }}
+              >
+
+                {/* Kop Surat Pemkab HSU & Bapenda */}
+                <div className="border-b-4 border-double border-slate-900 pb-3 mb-4 text-center">
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-slate-900 leading-tight">
+                    PEMERINTAH KABUPATEN HULU SUNGAI UTARA
+                  </h2>
+                  <h1 className="text-base font-black uppercase tracking-wide text-slate-950 my-1">
+                    BADAN PENDAPATAN DAERAH (BAPENDA)
+                  </h1>
+                  <p className="text-[10px] text-slate-700 font-sans italic">
+                    Jl. Basuki Rahmat No. 01, Amuntai &bull; Telp. (0527) 61234 &bull; Email: bapenda@hulusungaiutarakab.go.id &bull; Kodepos 71415
+                  </p>
+                </div>
+
+                {/* Judul Dokumen Cetak */}
+                <div className="text-center my-3 font-sans">
+                  <h3 className="text-sm font-bold underline uppercase tracking-wide">
+                    REKAPITULASI LAPORAN INDEKS KEPUASAN MASYARAKAT (IKM)
+                  </h3>
+                  <p className="text-[10px] text-slate-600 mt-1">
+                    Periode Tahun Anggaran {new Date().getFullYear()} &bull; Total Responden: {filteredList.length} Orang
+                  </p>
+                </div>
+
+                {/* Ringkasan Skor Angka */}
+                <div className="my-3 p-2.5 bg-slate-100 rounded-lg border border-slate-300 font-sans text-xs">
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div>
+                      <span className="text-[10px] text-slate-600 block">Total Responden:</span>
+                      <strong className="text-sm text-slate-900">{filteredList.length} Wajib Pajak</strong>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-600 block">Rata-Rata Nilai IKM:</span>
+                      <strong className="text-sm text-emerald-800">
+                        {filteredAvgTotal.toFixed(1)} / 100
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-600 block">Mutu Pelayanan:</span>
+                      <strong className="text-sm text-blue-900">
+                        {filteredPredikat}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tabel Cetak */}
+                <table className={`w-full table-fixed break-words text-left border-collapse border border-slate-400 font-sans my-3 ${
+                  paperOrientation === 'portrait' && (paperSize === 'a4' || paperSize === 'letter')
+                    ? 'text-[9px]'
+                    : 'text-[10px]'
+                }`}>
+                  <thead>
+                    <tr className="bg-slate-200 text-slate-900 font-bold border-b border-slate-400 text-center">
+                      <th className="border border-slate-400 p-1 w-[4.5%]">No</th>
+                      <th className="border border-slate-400 p-1 text-left w-[17%]">Nama Responden</th>
+                      <th className="border border-slate-400 p-1 text-left w-[18%]">Alamat</th>
+                      <th className="border border-slate-400 p-1 text-left w-[19.5%]">Kegiatan / Layanan</th>
+                      <th className="border border-slate-400 p-1 w-[5%]" title="P1: Prosedur">P1</th>
+                      <th className="border border-slate-400 p-1 w-[5%]" title="P2: Respon">P2</th>
+                      <th className="border border-slate-400 p-1 w-[5%]" title="P3: Keramahan">P3</th>
+                      <th className="border border-slate-400 p-1 w-[5%]" title="P4: Sarana">P4</th>
+                      <th className="border border-slate-400 p-1 w-[5%]" title="P5: Hasil">P5</th>
+                      <th className="border border-slate-400 p-1 w-[6.5%]">Total</th>
+                      <th className="border border-slate-400 p-1 w-[9.5%]">Predikat</th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-slate-200 font-bold border-t-2 border-slate-500">
-                    <td colSpan={4} className="border border-slate-400 p-1.5 text-right">
-                      RATA-RATA NILAI:
-                    </td>
-                    <td className="border border-slate-400 p-1.5 text-center font-mono">
-                      {filteredList.length > 0 ? (filteredList.reduce((a, c) => a + c.pernyataan1, 0) / filteredList.length).toFixed(1) : 0}
-                    </td>
-                    <td className="border border-slate-400 p-1.5 text-center font-mono">
-                      {filteredList.length > 0 ? (filteredList.reduce((a, c) => a + c.pernyataan2, 0) / filteredList.length).toFixed(1) : 0}
-                    </td>
-                    <td className="border border-slate-400 p-1.5 text-center font-mono">
-                      {filteredList.length > 0 ? (filteredList.reduce((a, c) => a + c.pernyataan3, 0) / filteredList.length).toFixed(1) : 0}
-                    </td>
-                    <td className="border border-slate-400 p-1.5 text-center font-mono">
-                      {filteredList.length > 0 ? (filteredList.reduce((a, c) => a + c.pernyataan4, 0) / filteredList.length).toFixed(1) : 0}
-                    </td>
-                    <td className="border border-slate-400 p-1.5 text-center font-mono">
-                      {filteredList.length > 0 ? (filteredList.reduce((a, c) => a + c.pernyataan5, 0) / filteredList.length).toFixed(1) : 0}
-                    </td>
-                    <td className="border border-slate-400 p-1.5 text-center font-mono font-bold">
-                      {filteredList.length > 0 ? (filteredList.reduce((a, c) => a + c.totalNilai, 0) / filteredList.length).toFixed(1) : 0}
-                    </td>
-                    <td className="border border-slate-400 p-1.5 text-center">
-                      {getPredikat(filteredList.length > 0 ? filteredList.reduce((a, c) => a + c.totalNilai, 0) / filteredList.length : 0)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
+                  </thead>
+                  <tbody>
+                    {filteredList.map((item, idx) => (
+                      <tr key={item.id} className="border-b border-slate-300">
+                        <td className="border border-slate-400 p-1 text-center font-mono">{idx + 1}</td>
+                        <td className="border border-slate-400 p-1 font-bold">{item.nama}</td>
+                        <td className="border border-slate-400 p-1">{item.alamat}</td>
+                        <td className="border border-slate-400 p-1">{item.kegiatan}</td>
+                        <td className="border border-slate-400 p-1 text-center font-mono">{item.pernyataan1}</td>
+                        <td className="border border-slate-400 p-1 text-center font-mono">{item.pernyataan2}</td>
+                        <td className="border border-slate-400 p-1 text-center font-mono">{item.pernyataan3}</td>
+                        <td className="border border-slate-400 p-1 text-center font-mono">{item.pernyataan4}</td>
+                        <td className="border border-slate-400 p-1 text-center font-mono">{item.pernyataan5}</td>
+                        <td className="border border-slate-400 p-1 text-center font-mono font-bold">{item.totalNilai}</td>
+                        <td className="border border-slate-400 p-1 text-center">{item.predikat}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-slate-200 font-bold border-t-2 border-slate-500">
+                      <td colSpan={4} className="border border-slate-400 p-1 text-right">
+                        RATA-RATA NILAI:
+                      </td>
+                      <td className="border border-slate-400 p-1 text-center font-mono">
+                        {filteredAvgP1.toFixed(1)}
+                      </td>
+                      <td className="border border-slate-400 p-1 text-center font-mono">
+                        {filteredAvgP2.toFixed(1)}
+                      </td>
+                      <td className="border border-slate-400 p-1 text-center font-mono">
+                        {filteredAvgP3.toFixed(1)}
+                      </td>
+                      <td className="border border-slate-400 p-1 text-center font-mono">
+                        {filteredAvgP4.toFixed(1)}
+                      </td>
+                      <td className="border border-slate-400 p-1 text-center font-mono">
+                        {filteredAvgP5.toFixed(1)}
+                      </td>
+                      <td className="border border-slate-400 p-1 text-center font-mono font-bold">
+                        {filteredAvgTotal.toFixed(1)}
+                      </td>
+                      <td className="border border-slate-400 p-1 text-center">
+                        {filteredPredikat}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
 
-              {/* Tanda Tangan Pejabat Pengesah */}
-              <div className="flex justify-between items-center text-[11px] font-sans pt-6 mt-6 border-t border-slate-300">
-                <div className="text-center w-52">
-                  <p>Mengetahui,</p>
-                  <p className="font-bold">Kepala Bapenda Kab. HSU</p>
-                  <div className="h-16"></div>
-                  <p className="font-bold underline">H. SUPIAN, S.Sos, M.AP</p>
-                  <p className="text-[9px] text-slate-600">NIP. 19740612 199803 1 004</p>
+                {/* Tanda Tangan Pejabat Pengesah */}
+                <div className="flex justify-between items-center text-[10.5px] font-sans pt-5 mt-5 border-t border-slate-300">
+                  <div className="text-center w-52">
+                    <p>Mengetahui,</p>
+                    <p className="font-bold">Kepala Bapenda Kab. HSU</p>
+                    <div className="h-14"></div>
+                    <p className="font-bold underline">H. SUPIAN, S.Sos, M.AP</p>
+                    <p className="text-[9px] text-slate-600">NIP. 19740612 199803 1 004</p>
+                  </div>
+
+                  <div className="text-center w-52">
+                    <p>Amuntai, {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</p>
+                    <p className="font-bold">Kabid Pendataan &amp; Penilaian</p>
+                    <div className="h-14"></div>
+                    <p className="font-bold underline">{currentUser?.name || 'Rija, S.STP, M.IP'}</p>
+                    <p className="text-[9px] text-slate-600">NIP. {currentUser?.nip || '19880512 201001 1 003'}</p>
+                  </div>
                 </div>
 
-                <div className="text-center w-52">
-                  <p>Amuntai, {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</p>
-                  <p className="font-bold">Kabid Pendataan &amp; Penilaian</p>
-                  <div className="h-16"></div>
-                  <p className="font-bold underline">{currentUser?.name || 'Rija, S.STP, M.IP'}</p>
-                  <p className="text-[9px] text-slate-600">NIP. {currentUser?.nip || '19880512 201001 1 003'}</p>
-                </div>
               </div>
-
             </div>
 
             {/* Modal Actions */}
-            <div className="pt-4 border-t border-slate-800 flex items-center justify-end gap-2.5">
+            <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-end gap-2.5">
               <button
+                type="button"
                 onClick={() => setIsPrintModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors cursor-pointer"
               >
                 Tutup
               </button>
               <button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={isGeneratingPdf}
+                className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-blue-950/40 cursor-pointer active:scale-95 disabled:opacity-50"
+              >
+                <FileDown className="w-4 h-4" />
+                <span>{isGeneratingPdf ? 'Membuat PDF...' : `Unduh PDF (${paperSize.toUpperCase()} ${paperOrientation === 'portrait' ? 'Portrait' : 'Landscape'})`}</span>
+              </button>
+              <button
+                type="button"
                 onClick={handlePrint}
                 className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-emerald-950/40 cursor-pointer active:scale-95"
               >
                 <Printer className="w-4 h-4" />
-                <span>Cetak Lembar Rekap (Printer / PDF)</span>
+                <span>Cetak Sekarang (Printer / PDF)</span>
               </button>
             </div>
 
