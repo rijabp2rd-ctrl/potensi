@@ -35,6 +35,7 @@ export interface PbbCalculationParams {
   njopBangunanPerM2: number;
   njoptkp?: number;
   tarifPbbPersen?: number;
+  stimulusPenguranganPersen?: number;
   stimulusPengurangan?: number;
   dendaAdministrasi?: number;
 }
@@ -49,6 +50,7 @@ export interface PbbCalculationResult {
   njopKenaPajak: number;
   tarifPbbPersen: number;
   ketetapanPbbTerhutang: number;
+  stimulusPenguranganPersen: number;
   stimulusPengurangan: number;
   dendaAdministrasi: number;
   totalPbbHarusDibayar: number;
@@ -71,7 +73,19 @@ export function calculatePbbDetail(params: PbbCalculationParams): PbbCalculation
   const tarifPbbPersen = params.tarifPbbPersen !== undefined ? Number(params.tarifPbbPersen) || 0.15 : 0.15;
   const ketetapanPbbTerhutang = Math.round(njopKenaPajak * (tarifPbbPersen / 100));
 
-  const stimulusPengurangan = Math.max(0, Number(params.stimulusPengurangan) || 0);
+  let stimulusPenguranganPersen = 0;
+  let stimulusPengurangan = 0;
+  if (params.stimulusPenguranganPersen !== undefined) {
+    stimulusPenguranganPersen = Math.min(100, Math.max(0, Number(params.stimulusPenguranganPersen) || 0));
+    stimulusPengurangan = Math.round(ketetapanPbbTerhutang * (stimulusPenguranganPersen / 100));
+  } else {
+    stimulusPengurangan = Math.max(0, Number(params.stimulusPengurangan) || 0);
+    stimulusPenguranganPersen =
+      ketetapanPbbTerhutang > 0
+        ? Math.min(100, Number(((stimulusPengurangan / ketetapanPbbTerhutang) * 100).toFixed(2)))
+        : 0;
+  }
+
   const dendaAdministrasi = Math.max(0, Number(params.dendaAdministrasi) || 0);
   const totalPbbHarusDibayar = Math.max(0, ketetapanPbbTerhutang - stimulusPengurangan + dendaAdministrasi);
 
@@ -85,6 +99,7 @@ export function calculatePbbDetail(params: PbbCalculationParams): PbbCalculation
     njopKenaPajak,
     tarifPbbPersen,
     ketetapanPbbTerhutang,
+    stimulusPenguranganPersen,
     stimulusPengurangan,
     dendaAdministrasi,
     totalPbbHarusDibayar,

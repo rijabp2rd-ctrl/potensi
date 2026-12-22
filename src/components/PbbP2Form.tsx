@@ -98,7 +98,11 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
   
   const [njoptkp, setNjoptkp] = useState<number>(10000000);
   const [tarifPbbPersen, setTarifPbbPersen] = useState<number>(0.15);
-  const [stimulusPengurangan, setStimulusPengurangan] = useState<number>(0);
+  const [stimulusPenguranganInput, setStimulusPenguranganInput] = useState<string>('');
+  const parsedStimulusInput = parseFloat(stimulusPenguranganInput);
+  const stimulusPenguranganPersen = isNaN(parsedStimulusInput)
+    ? 0
+    : Math.min(100, Math.max(0, parsedStimulusInput));
   const [dendaAdministrasi, setDendaAdministrasi] = useState<number>(0);
 
   // Modal dialog preview Lembar Resmi SPPT PBB-P2
@@ -176,7 +180,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
     njopBangunanPerM2: effectiveNjopBangunan,
     njoptkp,
     tarifPbbPersen,
-    stimulusPengurangan,
+    stimulusPenguranganPersen,
     dendaAdministrasi,
   });
 
@@ -200,7 +204,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
       setCustomKelasBangunan('B12');
       setNjoptkp(10000000);
       setTarifPbbPersen(0.10);
-      setStimulusPengurangan(0);
+      setStimulusPenguranganInput('');
       setDendaAdministrasi(0);
     } else if (type === 'ruko') {
       setLuasBumiM2(250);
@@ -212,7 +216,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
       setCustomKelasBangunan('B10');
       setNjoptkp(10000000);
       setTarifPbbPersen(0.20);
-      setStimulusPengurangan(0);
+      setStimulusPenguranganInput('');
       setDendaAdministrasi(0);
     } else if (type === 'pertanian') {
       setLuasBumiM2(2500);
@@ -224,7 +228,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
       setCustomKelasBangunan('-');
       setNjoptkp(10000000);
       setTarifPbbPersen(0.05);
-      setStimulusPengurangan(0);
+      setStimulusPenguranganInput('');
       setDendaAdministrasi(0);
     } else if (type === 'tanah_kosong') {
       setLuasBumiM2(500);
@@ -236,7 +240,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
       setCustomKelasBangunan('-');
       setNjoptkp(10000000);
       setTarifPbbPersen(0.10);
-      setStimulusPengurangan(0);
+      setStimulusPenguranganInput('');
       setDendaAdministrasi(0);
     }
   };
@@ -314,7 +318,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
     setJustSavedItem(null);
     setCustomKelasBumi('');
     setCustomKelasBangunan('');
-    setStimulusPengurangan(0);
+    setStimulusPenguranganInput('');
     setDendaAdministrasi(0);
     setFormError(null);
   };
@@ -374,6 +378,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
       njoptkp: calcResult.njoptkp,
       njopKenaPajak: calcResult.njopKenaPajak,
       tarifPbbPersen: calcResult.tarifPbbPersen,
+      stimulusPenguranganPersen: calcResult.stimulusPenguranganPersen,
       stimulusPengurangan: calcResult.stimulusPengurangan,
       dendaAdministrasi: calcResult.dendaAdministrasi,
       totalPbbHarusDibayar: calcResult.totalPbbHarusDibayar,
@@ -1109,25 +1114,44 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
                   </span>
                 </div>
 
-                {/* 3. Stimulus / Pengurangan SPPT */}
+                {/* 3. Stimulus / Pengurangan SPPT (%) */}
                 <div>
                   <label className="text-xs font-semibold text-slate-300 block mb-1">
-                    Stimulus / Pengurangan (Rp)
+                    Stimulus / Pengurangan (%)
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={stimulusPengurangan === 0 ? '' : stimulusPengurangan}
-                    onChange={(e) => {
-                      const val = e.target.value === '' ? 0 : parseFloat(e.target.value);
-                      setStimulusPengurangan(isNaN(val) ? 0 : Math.max(0, val));
-                    }}
-                    placeholder="0"
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-teal-500"
-                  />
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="any"
+                      value={stimulusPenguranganInput}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw === '') {
+                          setStimulusPenguranganInput('');
+                          return;
+                        }
+                        const val = parseFloat(raw);
+                        if (!isNaN(val) && val > 100) {
+                          setStimulusPenguranganInput('100');
+                        } else if (!isNaN(val) && val < 0) {
+                          setStimulusPenguranganInput('0');
+                        } else {
+                          setStimulusPenguranganInput(raw);
+                        }
+                      }}
+                      placeholder="0"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-3 pr-8 py-2 text-xs text-white font-mono focus:outline-none focus:border-teal-500"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-teal-400 pointer-events-none">
+                      %
+                    </span>
+                  </div>
                   <span className="text-[10px] text-slate-500 mt-1 block">
-                    Keringanan pensiunan / stimulus
+                    {calcResult.stimulusPenguranganPersen > 0
+                      ? `Potongan: ${formatRupiah(calcResult.stimulusPengurangan)}`
+                      : 'Persentase bebas (0% – 100%)'}
                   </span>
                 </div>
 
@@ -1252,7 +1276,9 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
 
                 {calcResult.stimulusPengurangan > 0 && (
                   <div className="flex justify-between items-center text-emerald-400">
-                    <span className="font-sans">Pengurangan / Stimulus SPPT:</span>
+                    <span className="font-sans">
+                      Pengurangan / Stimulus SPPT ({calcResult.stimulusPenguranganPersen}%):
+                    </span>
                     <span>(-) {formatRupiah(calcResult.stimulusPengurangan)}</span>
                   </div>
                 )}
@@ -1508,6 +1534,7 @@ export const PbbP2Form: React.FC<PbbP2FormProps> = ({
             njoptkp: calcResult.njoptkp,
             njopKenaPajak: calcResult.njopKenaPajak,
             tarifPbbPersen: calcResult.tarifPbbPersen,
+            stimulusPenguranganPersen: calcResult.stimulusPenguranganPersen,
             stimulusPengurangan: calcResult.stimulusPengurangan,
             dendaAdministrasi: calcResult.dendaAdministrasi,
             totalPbbHarusDibayar: calcResult.totalPbbHarusDibayar,

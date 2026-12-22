@@ -47,6 +47,12 @@ export const SpptPbbModal: React.FC<SpptPbbModalProps> = ({ entry, onClose }) =>
   const tarifPersen = entry.tarifPbbPersen !== undefined ? entry.tarifPbbPersen : 0.15;
   const ketetapanPokok = Math.round(njopKenaPajak * (tarifPersen / 100));
   const stimulus = entry.stimulusPengurangan || 0;
+  const stimulusPersen =
+    entry.stimulusPenguranganPersen !== undefined
+      ? entry.stimulusPenguranganPersen
+      : stimulus > 0 && ketetapanPokok > 0
+        ? Math.min(100, Number(((stimulus / ketetapanPokok) * 100).toFixed(2)))
+        : 0;
   const denda = entry.dendaAdministrasi || 0;
   const totalBayar = entry.totalPbbHarusDibayar !== undefined 
     ? entry.totalPbbHarusDibayar 
@@ -283,7 +289,9 @@ export const SpptPbbModal: React.FC<SpptPbbModalProps> = ({ entry, onClose }) =>
 
               {stimulus > 0 && (
                 <div className="flex justify-between items-center text-emerald-400">
-                  <span className="font-sans">6. Stimulus / Pengurangan Ketetapan SPPT:</span>
+                  <span className="font-sans">
+                    6. Stimulus / Pengurangan Ketetapan SPPT{stimulusPersen > 0 ? ` (${stimulusPersen}%)` : ''}:
+                  </span>
                   <span>(-) {formatRupiah(stimulus)}</span>
                 </div>
               )}

@@ -95,6 +95,7 @@ export interface PbbP2Entry {
   njoptkp?: number;
   njopKenaPajak?: number;
   tarifPbbPersen?: number;
+  stimulusPenguranganPersen?: number;
   stimulusPengurangan?: number;
   dendaAdministrasi?: number;
   totalPbbHarusDibayar?: number;
